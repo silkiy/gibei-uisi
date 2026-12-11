@@ -1,49 +1,57 @@
 import { Icon, type IconName } from '@/components/site/Icon';
 
-const divisions: { icon: IconName; title: string; description: string }[] = [
+const divisions: { id: string; icon: IconName; title: string; description: string }[] = [
   {
+    id: 'div-secretary',
     icon: 'pen',
     title: 'Secretary',
     description:
       'Pengelolaan administrasi kelembagaan, persuratan resmi, dan dokumentasi tata kelola internal.',
   },
   {
+    id: 'div-treasurer',
     icon: 'wallet',
     title: 'Treasurer',
     description:
       'Manajemen perbendaharaan, anggaran operasional kegiatan, dan akuntabilitas keuangan organisasi.',
   },
   {
+    id: 'div-strategy',
     icon: 'trend',
     title: 'Strategy',
     description:
       'Penyusunan kurikulum kelas investasi terpadu, watchlist berkala, dan simulasi strategi portofolio.',
   },
   {
+    id: 'div-research',
     icon: 'search',
     title: 'Research',
     description:
       'Kajian valuasi fundamental emiten, laporan Equity Snapshot, serta panduan riset ilmiah pasar modal.',
   },
   {
+    id: 'div-human-resource',
     icon: 'badge',
     title: 'Human Resource',
     description:
       'Pelaksanaan rekrutmen terbuka, evaluasi performa, serta pengembangan kepemimpinan anggota.',
   },
   {
+    id: 'div-partnership',
     icon: 'handshake',
     title: 'Partnership',
     description:
       'Membangun relasi kemitraan strategis dengan IDX, sekuritas anggota bursa, dan sponsor.',
   },
   {
+    id: 'div-event-organizer',
     icon: 'calendar',
     title: 'Event Organizer',
     description:
       'Perencanaan dan eksekusi seminar, workshop SPM, dan kompetisi pasar modal tingkat nasional.',
   },
   {
+    id: 'div-media-communication',
     icon: 'message',
     title: 'Media Communication',
     description:
@@ -72,7 +80,7 @@ export function DivisionsSection() {
           {divisions.map((division) => (
             <article
               className={`division-card${division.title === 'Strategy' ? ' division-highlight' : ''}`}
-              key={division.title}
+              key={division.id}
             >
               <span className="icon-box icon-box-subtle">
                 <Icon name={division.icon} />
