@@ -78,6 +78,66 @@ export function toSafeAssetResponse(asset: Asset): SafeAssetResponse {
   };
 }
 
+export interface AssetReferences {
+  members: number;
+  researchFile: number;
+  researchCover: number;
+  documentation: number;
+  storageReferences: number;
+  total: number;
+}
+
+function arrayLength(value: unknown): number {
+  return Array.isArray(value) ? value.length : 0;
+}
+
+function referenceIds(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((reference) => (typeof reference === 'object' && reference !== null ? (reference as { id?: unknown }).id : null))
+    .filter((referenceId): referenceId is string => typeof referenceId === 'string');
+}
+
+function isReferenceToOtherAsset(value: unknown, assetId: string): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  return (value as { id?: unknown }).id !== assetId;
+}
+
+export async function findAssetReferences(
+  supabase: SupabaseClient,
+  assetId: string,
+  storagePath?: string,
+): Promise<AssetReferences> {
+  const memberResult = await supabase.from('members').select('id').eq('photo_asset_id', assetId);
+  if (memberResult.error) throw new Error('Reference check failed');
+  const researchFileResult = await supabase.from('research').select('id').eq('file_asset_id', assetId);
+  if (researchFileResult.error) throw new Error('Reference check failed');
+  const researchCoverResult = await supabase.from('research').select('id').eq('cover_asset_id', assetId);
+  if (researchCoverResult.error) throw new Error('Reference check failed');
+  const documentationResult = await supabase.from('documentation').select('id').eq('image_asset_id', assetId);
+  if (documentationResult.error) throw new Error('Reference check failed');
+  const documentationReferences = new Set(referenceIds(documentationResult.data));
+  let storageReferences = 0;
+  if (storagePath) {
+    const documentationPathResult = await supabase.from('documentation').select('id').eq('image_path', storagePath);
+    if (documentationPathResult.error) throw new Error('Reference check failed');
+    for (const referenceId of referenceIds(documentationPathResult.data)) documentationReferences.add(referenceId);
+    const storageResult = await supabase.from('assets').select('id').eq('storage_path', storagePath);
+    if (storageResult.error) throw new Error('Reference check failed');
+    const aliases = Array.isArray(storageResult.data) ? storageResult.data : [];
+    storageReferences = aliases.filter((reference) => isReferenceToOtherAsset(reference, assetId)).length;
+  }
+
+  const references = {
+    members: arrayLength(memberResult.data),
+    researchFile: arrayLength(researchFileResult.data),
+    researchCover: arrayLength(researchCoverResult.data),
+    documentation: documentationReferences.size,
+    storageReferences,
+  };
+  return { ...references, total: Object.values(references).reduce((sum, count) => sum + count, 0) };
+}
+
 async function hasPublishedReference(supabase: SupabaseClient, assetId: string): Promise<boolean> {
   const member = await supabase
     .from('members')

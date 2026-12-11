@@ -6,9 +6,11 @@ import {
   ASSET_SELECT,
   parseAsset,
   toSafeAssetResponse,
+  findAssetReferences,
   type SafeAssetResponse,
 } from './assets.ts';
 import {
+  ASSET_REPLACE_FORM_KEYS,
   ASSET_UPLOAD_FORM_KEYS,
   AssetValidationError,
   MAX_ASSET_SIZE_BYTES,
@@ -18,6 +20,7 @@ import {
   validateAssetKind,
   validateAssetMetadata,
 } from './asset-validation.ts';
+import { isSafeStoragePath } from './validation.ts';
 
 const JSON_HEADERS = {
   'Cache-Control': 'no-store',
@@ -52,19 +55,36 @@ function validationStatus(error: AssetValidationError): number {
   return error.message === 'File exceeds the size limit.' ? 413 : 400;
 }
 
-async function removeGeneratedObject(supabase: SupabaseClient, storagePath: string): Promise<void> {
+export async function removeStorageObject(supabase: SupabaseClient, storagePath: string): Promise<boolean> {
+  if (!isSafeStoragePath(storagePath)) return false;
   try {
-    await supabase.storage.from(ADMIN_ASSETS_BUCKET).remove([storagePath]);
+    const result = await supabase.storage.from(ADMIN_ASSETS_BUCKET).remove([storagePath]);
+    return !result.error;
   } catch {
-    // Best-effort cleanup; never expose storage errors or signed URLs.
+    return false;
   }
 }
 
-async function removeGeneratedMetadata(supabase: SupabaseClient, assetId: string): Promise<void> {
+async function removeGeneratedMetadata(supabase: SupabaseClient, assetId: string): Promise<boolean> {
   try {
-    await supabase.from('assets').delete().eq('id', assetId);
+    const result = await supabase.from('assets').delete().eq('id', assetId);
+    return !result.error;
   } catch {
-    // Best-effort cleanup; never expose database internals.
+    return false;
+  }
+}
+
+function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get('origin');
+  if (origin === null) return true;
+  try {
+    const originUrl = new URL(origin);
+    const requestUrl = new URL(request.url);
+    if (originUrl.origin === requestUrl.origin) return true;
+    const forwardedHost = request.headers.get('x-forwarded-host') ?? request.headers.get('host');
+    return Boolean(forwardedHost && originUrl.host === forwardedHost);
+  } catch {
+    return false;
   }
 }
 
@@ -79,6 +99,7 @@ export async function handleAssetUpload(
   request: Request,
   deps: AssetUploadRouteDependencies,
 ): Promise<Response> {
+  if (!isSameOrigin(request)) return jsonError(403, 'Invalid request origin.');
   let supabase: SupabaseClient;
   let admin: AdminUser;
   try {
@@ -155,8 +176,8 @@ export async function handleAssetUpload(
     .upload(storagePath, bytes, { contentType: content.mime, upsert: false })
     .catch(() => ({ data: null, error: { message: 'upload failed' } }));
   if (uploadResult.error) {
-    await removeGeneratedObject(supabase, storagePath);
-    return jsonError(500, 'Asset upload failed.');
+    const objectRemoved = await removeStorageObject(supabase, storagePath);
+    return jsonError(500, objectRemoved ? 'Asset upload failed.' : 'Asset upload failed; partial object cleanup failed.');
   }
 
   try {
@@ -185,8 +206,207 @@ export async function handleAssetUpload(
     deps.revalidatePath('/');
     return jsonSuccess(toSafeAssetResponse(inserted));
   } catch {
-    await removeGeneratedObject(supabase, storagePath);
-    await removeGeneratedMetadata(supabase, assetId);
-    return jsonError(500, 'Asset upload failed.');
+    const objectRemoved = await removeStorageObject(supabase, storagePath);
+    const metadataRemoved = await removeGeneratedMetadata(supabase, assetId);
+    return jsonError(
+      500,
+      objectRemoved && metadataRemoved ? 'Asset upload failed.' : 'Asset upload failed; partial cleanup failed.',
+    );
   }
+}
+
+const ASSET_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function hasValidAssetId(assetId: string): boolean {
+  return ASSET_ID_PATTERN.test(assetId);
+}
+
+export async function handleAssetReplace(
+  request: Request,
+  assetId: string,
+  deps: AssetUploadRouteDependencies,
+): Promise<Response> {
+  if (!isSameOrigin(request)) return jsonError(403, 'Invalid request origin.');
+  let supabase: SupabaseClient;
+  try {
+    supabase = await deps.createSupabaseServerClient();
+    await deps.requireAdmin(supabase);
+  } catch {
+    return jsonError(403, 'Admin access denied.');
+  }
+  if (!hasValidAssetId(assetId)) return jsonError(400, 'Asset id is invalid.');
+
+  const contentLength = checkContentLength(request);
+  if (contentLength === 'too-large') return jsonError(413, 'File exceeds the size limit.');
+  if (contentLength === 'invalid') return jsonError(400, 'Invalid request body.');
+  const contentType = request.headers.get('content-type') ?? '';
+  if (!contentType.toLowerCase().startsWith('multipart/form-data')) return jsonError(400, 'Invalid request body.');
+
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+    assertOnlyFormDataKeys(formData, ASSET_REPLACE_FORM_KEYS);
+  } catch (error) {
+    if (isAssetValidationError(error)) return jsonError(400, error.message);
+    return jsonError(400, 'Invalid request body.');
+  }
+
+  let currentAsset;
+  let references;
+  try {
+    const currentResult = await supabase.from('assets').select(ASSET_SELECT).eq('id', assetId).maybeSingle();
+    if (currentResult.error) throw new Error('Asset read failed');
+    currentAsset = currentResult.data ? parseAsset(currentResult.data) : null;
+    if (!currentAsset) return jsonError(404, 'Asset not found.');
+    references = await findAssetReferences(supabase, assetId, currentAsset.storagePath);
+  } catch {
+    return jsonError(500, 'Asset replacement failed.');
+  }
+  if (references.storageReferences > 0) return jsonError(409, 'Asset replacement is blocked by storage references.');
+
+  let metadata;
+  let file;
+  try {
+    const rawFile = formData.get('file');
+    if (typeof File === 'undefined' || !(rawFile instanceof File)) throw new AssetValidationError('File is required.');
+    file = rawFile;
+    if (file.size === 0) throw new AssetValidationError('File is empty.');
+    if (file.size > MAX_ASSET_SIZE_BYTES[currentAsset.kind]) return jsonError(413, 'File exceeds the size limit.');
+    metadata = validateAssetMetadata({
+      alt: formData.get('alt') ?? '',
+      caption: formData.get('caption') ?? null,
+      title: formData.get('title') ?? null,
+    });
+  } catch (error) {
+    if (isAssetValidationError(error)) return jsonError(validationStatus(error), error.message);
+    return jsonError(400, 'Invalid request body.');
+  }
+
+  let content;
+  let bytes: Uint8Array;
+  try {
+    const arrayBuffer = await file.arrayBuffer();
+    bytes = new Uint8Array(arrayBuffer);
+    if (bytes.byteLength === 0) throw new AssetValidationError('File is empty.');
+    if (bytes.byteLength > MAX_ASSET_SIZE_BYTES[currentAsset.kind]) return jsonError(413, 'File exceeds the size limit.');
+    content = validateAssetContent({
+      kind: currentAsset.kind,
+      originalName: file.name,
+      declaredMime: file.type,
+      bytes,
+    });
+  } catch (error) {
+    if (isAssetValidationError(error)) return jsonError(validationStatus(error), error.message);
+    return jsonError(400, 'Invalid file.');
+  }
+
+  let newStoragePath: string;
+  try {
+    newStoragePath = generatedStoragePath(currentAsset.kind, assetId, content.extension, randomUUID());
+  } catch {
+    return jsonError(400, 'Invalid file.');
+  }
+
+  const uploadResult = await supabase.storage
+    .from(ADMIN_ASSETS_BUCKET)
+    .upload(newStoragePath, bytes, { contentType: content.mime, upsert: false })
+    .catch(() => ({ data: null, error: { message: 'upload failed' } }));
+  if (uploadResult.error) {
+    const objectRemoved = await removeStorageObject(supabase, newStoragePath);
+    return jsonError(500, objectRemoved ? 'Asset replacement failed.' : 'Asset replacement failed; partial object cleanup failed.');
+  }
+
+  try {
+    const updateResult = await supabase
+      .from('assets')
+      .update({
+        mime: content.mime,
+        size_bytes: content.sizeBytes,
+        storage_path: newStoragePath,
+        width: null,
+        height: null,
+        alt: metadata.alt,
+        caption: metadata.caption,
+        title: metadata.title,
+      })
+      .eq('id', assetId);
+    if (updateResult.error) throw new Error('Update failed');
+  } catch {
+    const objectRemoved = await removeStorageObject(supabase, newStoragePath);
+    return jsonError(500, objectRemoved ? 'Asset replacement failed.' : 'Asset replacement failed; partial object cleanup failed.');
+  }
+
+  const oldStoragePath = currentAsset.storagePath;
+  const oldObjectRemoved = await removeStorageObject(supabase, oldStoragePath);
+  deps.revalidatePath('/');
+  if (!oldObjectRemoved) return jsonError(500, 'Asset replacement applied; old object cleanup failed.');
+
+  const replacement = {
+    ...currentAsset,
+    mime: content.mime,
+    sizeBytes: content.sizeBytes,
+    storagePath: newStoragePath,
+    width: null,
+    height: null,
+    alt: metadata.alt,
+    caption: metadata.caption,
+    title: metadata.title,
+  };
+  return jsonSuccess(toSafeAssetResponse(replacement), 200);
+}
+
+export async function handleAssetDelete(
+  request: Request,
+  assetId: string,
+  deps: AssetUploadRouteDependencies,
+): Promise<Response> {
+  if (!isSameOrigin(request)) return jsonError(403, 'Invalid request origin.');
+  let supabase: SupabaseClient;
+  try {
+    supabase = await deps.createSupabaseServerClient();
+    await deps.requireAdmin(supabase);
+  } catch {
+    return jsonError(403, 'Admin access denied.');
+  }
+  if (!hasValidAssetId(assetId)) return jsonError(400, 'Asset id is invalid.');
+
+  let currentAsset;
+  try {
+    const currentResult = await supabase.from('assets').select(ASSET_SELECT).eq('id', assetId).maybeSingle();
+    if (currentResult.error) throw new Error('Asset read failed');
+    currentAsset = currentResult.data ? parseAsset(currentResult.data) : null;
+  } catch {
+    return jsonError(500, 'Asset deletion failed.');
+  }
+  if (!currentAsset) return jsonError(404, 'Asset not found.');
+
+  let references;
+  try {
+    references = await findAssetReferences(supabase, assetId, currentAsset.storagePath);
+  } catch {
+    return jsonError(500, 'Asset deletion failed.');
+  }
+  if (references.total > 0) {
+    return Response.json(
+      { error: 'Referenced assets cannot be deleted.', references },
+      { status: 409, headers: JSON_HEADERS },
+    );
+  }
+
+  try {
+    const deleteResult = await supabase.from('assets').delete().eq('id', assetId);
+    if (deleteResult.error) throw new Error('Delete failed');
+  } catch {
+    return jsonError(500, 'Asset deletion failed.');
+  }
+
+  const objectRemoved = await removeStorageObject(supabase, currentAsset.storagePath);
+  deps.revalidatePath('/');
+  if (!objectRemoved) {
+    return Response.json(
+      { error: 'Asset metadata removed; object cleanup failed.', metadataRemoved: true, objectRemoved: false },
+      { status: 500, headers: JSON_HEADERS },
+    );
+  }
+  return Response.json({ ok: true, id: assetId }, { status: 200, headers: JSON_HEADERS });
 }

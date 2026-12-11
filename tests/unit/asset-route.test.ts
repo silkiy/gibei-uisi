@@ -245,6 +245,17 @@ test('partial upload failure removes only generated object; no DB insert', async
   assert.equal(calls.removes[0].bucket, 'admin-assets');
 });
 
+test('same-origin checks reject cross-site POST while no-Origin non-browser + matching Origin are accepted', async () => {
+  const { supabase, calls } = makeSupabase();
+  const crossSite = makeRequest(formData(), { origin: 'https://evil.example' });
+  assert.equal((await handleAssetUpload(crossSite, deps(supabase))).status, 403);
+  assert.equal(calls.uploads.length, 0);
+  assert.equal(calls.inserts.length, 0);
+
+  const sameOrigin = makeRequest(formData(), { origin: 'http://127.0.0.1' });
+  assert.equal((await handleAssetUpload(sameOrigin, deps(makeSupabase().supabase))).status, 201);
+});
+
 test('partial DB insert failure removes generated object + only generated metadata; no revalidation success', async () => {
   const { supabase, calls } = makeSupabase({ insertError: true });
   const revalidated: string[] = [];
