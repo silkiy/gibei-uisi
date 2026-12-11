@@ -228,14 +228,14 @@ export function AssetUpload({
       setStatus('Asset berhasil dihapus.');
       succeeded = true;
       await notifyChange(null);
-      fileRef.current?.focus();
+      window.requestAnimationFrame(() => fileRef.current?.focus());
     } catch (caught) {
       // `notifyChange` captures consumer failure without turning server success into server failure.
       if (!succeeded) {
         setError(caught instanceof Error ? caught.message : 'Asset deletion failed.');
         setStatus('');
       }
-      deleteButtonRef.current?.focus();
+      window.requestAnimationFrame(() => deleteButtonRef.current?.focus());
     } finally {
       setBusy(false);
     }
@@ -244,7 +244,7 @@ export function AssetUpload({
   function cancelDelete() {
     setConfirmDeleteId(null);
     setConfirmDeleteKind(null);
-    deleteButtonRef.current?.focus();
+    window.requestAnimationFrame(() => deleteButtonRef.current?.focus());
   }
 
   return (
