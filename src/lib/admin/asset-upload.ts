@@ -63,7 +63,9 @@ export async function removeStorageObject(supabase: SupabaseClient, storagePath:
   if (!isSafeStoragePath(storagePath)) return false;
   try {
     const result = await supabase.storage.from(ADMIN_ASSETS_BUCKET).remove([storagePath]);
-    return !result.error;
+    if (result.error) return false;
+    const check = await supabase.storage.from(ADMIN_ASSETS_BUCKET).exists(storagePath);
+    return check.data === false; // Supabase `.exists()` returns `NoSuchKey` + `data=false`; other errors throw.
   } catch {
     return false;
   }
@@ -78,6 +80,7 @@ async function removeGeneratedMetadata(supabase: SupabaseClient, assetId: string
       .from('assets')
       .delete()
       .eq('id', assetId)
+      .eq('kind', currentState.kind)
       .eq('storage_path', storagePath)
       .select('id')
       .maybeSingle();
