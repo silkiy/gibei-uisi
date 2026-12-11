@@ -69,10 +69,21 @@ export async function removeStorageObject(supabase: SupabaseClient, storagePath:
   }
 }
 
-async function removeGeneratedMetadata(supabase: SupabaseClient, assetId: string): Promise<boolean> {
+async function removeGeneratedMetadata(supabase: SupabaseClient, assetId: string, storagePath: string): Promise<boolean> {
   try {
-    const result = await supabase.from('assets').delete().eq('id', assetId);
-    return !result.error;
+    const currentState = await readAssetStorageState(supabase, assetId);
+    if (currentState === null) return true;
+    if (!idsMatch(currentState.id, assetId) || currentState.storagePath !== storagePath) return false;
+    const result = await supabase
+      .from('assets')
+      .delete()
+      .eq('id', assetId)
+      .eq('storage_path', storagePath)
+      .select('id')
+      .maybeSingle();
+    if (!result.error && result.data && idsMatch(result.data.id, assetId)) return true;
+    const afterState = await readAssetStorageState(supabase, assetId);
+    return afterState === null;
   } catch {
     return false;
   }
@@ -85,6 +96,33 @@ function isSameOrigin(request: Request): boolean {
     const originUrl = new URL(origin);
     const requestUrl = new URL(request.url);
     return originUrl.origin === requestUrl.origin;
+  } catch {
+    return false;
+  }
+}
+
+interface AssetStorageState {
+  id: string;
+  kind: string;
+  storagePath: string;
+}
+
+async function readAssetStorageState(supabase: SupabaseClient, assetId: string): Promise<AssetStorageState | null> {
+  const result = await supabase.from('assets').select('id,kind,storage_path').eq('id', assetId).maybeSingle();
+  if (result.error) throw new Error('Asset read failed');
+  if (!result.data) return null;
+  return {
+    id: result.data.id,
+    kind: result.data.kind,
+    storagePath: result.data.storage_path,
+  };
+}
+
+async function removeUnreferencedObject(supabase: SupabaseClient, assetId: string, storagePath: string): Promise<boolean> {
+  try {
+    const references = await findAssetReferences(supabase, assetId, storagePath);
+    if (references.total !== 0) return false;
+    return await removeStorageObject(supabase, storagePath);
   } catch {
     return false;
   }
@@ -182,6 +220,7 @@ export async function handleAssetUpload(
     return jsonError(500, objectRemoved ? 'Asset upload failed.' : 'Asset upload failed; partial object cleanup failed.');
   }
 
+  let inserted;
   try {
     const insertResult = await supabase
       .from('assets')
@@ -203,24 +242,43 @@ export async function handleAssetUpload(
       .select(ASSET_SELECT)
       .single();
     if (insertResult.error) throw new Error('Insert failed');
-    const inserted = parseAsset(insertResult.data);
+    inserted = parseAsset(insertResult.data);
     if (!inserted) throw new Error('Inserted asset invalid');
-    deps.revalidatePath('/');
-    return jsonSuccess(toSafeAssetResponse(inserted));
   } catch {
-    const objectRemoved = await removeStorageObject(supabase, storagePath);
-    const metadataRemoved = await removeGeneratedMetadata(supabase, assetId);
-    return jsonError(
-      500,
-      objectRemoved && metadataRemoved ? 'Asset upload failed.' : 'Asset upload failed; partial cleanup failed.',
-    );
+    const metadataRemoved = await removeGeneratedMetadata(supabase, assetId, storagePath);
+    let objectRemoved = false;
+    if (metadataRemoved) {
+      objectRemoved = await removeUnreferencedObject(supabase, assetId, storagePath);
+    }
+    const cleanupSucceeded = metadataRemoved && objectRemoved;
+    return jsonPartial(cleanupSucceeded ? 'Asset upload failed.' : 'Asset upload failed; partial cleanup failed.', {
+      applied: false,
+      metadataRemoved,
+      objectRemoved,
+      reconciliationRequired: !cleanupSucceeded,
+    });
   }
+
+  let revalidationFailed = false;
+  try { deps.revalidatePath('/'); } catch { revalidationFailed = true; }
+  if (revalidationFailed) {
+    return jsonPartial('Asset upload applied; revalidation failed.', {
+      applied: true,
+      revalidated: false,
+      asset: toSafeAssetResponse(inserted),
+    });
+  }
+  return jsonSuccess(toSafeAssetResponse(inserted));
 }
 
 const ASSET_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function hasValidAssetId(assetId: string): boolean {
   return ASSET_ID_PATTERN.test(assetId);
+}
+
+function idsMatch(left: string, right: string): boolean {
+  return left.toLowerCase() === right.toLowerCase();
 }
 
 export async function handleAssetReplace(
@@ -237,6 +295,7 @@ export async function handleAssetReplace(
     return jsonError(403, 'Admin access denied.');
   }
   if (!hasValidAssetId(assetId)) return jsonError(400, 'Asset id is invalid.');
+  assetId = assetId.toLowerCase();
 
   const contentLength = checkContentLength(request);
   if (contentLength === 'too-large') return jsonError(413, 'File exceeds the size limit.');
@@ -306,7 +365,7 @@ export async function handleAssetReplace(
 
   let newStoragePath: string;
   try {
-    newStoragePath = generatedStoragePath(currentAsset.kind, assetId, content.extension, randomUUID());
+    newStoragePath = generatedStoragePath(currentAsset.kind, currentAsset.id, content.extension, randomUUID());
   } catch {
     return jsonError(400, 'Invalid file.');
   }
@@ -321,6 +380,17 @@ export async function handleAssetReplace(
   }
 
   const oldStoragePath = currentAsset.storagePath;
+  const replacement = {
+    ...currentAsset,
+    mime: content.mime,
+    sizeBytes: content.sizeBytes,
+    storagePath: newStoragePath,
+    width: null,
+    height: null,
+    alt: metadata.alt,
+    caption: metadata.caption,
+    title: metadata.title,
+  };
   try {
     const updateResult = await supabase
       .from('assets')
@@ -343,28 +413,53 @@ export async function handleAssetReplace(
     const updatedRow = updateResult.data;
     if (
       !updatedRow ||
-      updatedRow.id !== assetId ||
+      !idsMatch(updatedRow.id, assetId) ||
       updatedRow.kind !== currentAsset.kind ||
       updatedRow.storage_path !== newStoragePath
     ) {
       throw new Error('No verified row update');
     }
   } catch {
-    const objectRemoved = await removeStorageObject(supabase, newStoragePath);
-    return jsonError(500, objectRemoved ? 'Asset replacement failed.' : 'Asset replacement failed; partial object cleanup failed.');
+    let currentState: AssetStorageState | null | undefined;
+    let stateRead = true;
+    try {
+      currentState = await readAssetStorageState(supabase, assetId);
+    } catch {
+      currentState = undefined;
+      stateRead = false;
+    }
+    const idAndKindMatch =
+      currentState !== null &&
+      currentState !== undefined &&
+      idsMatch(currentState.id, assetId) &&
+      currentState.kind === currentAsset.kind;
+    const currentStoragePath = currentState?.storagePath;
+
+    if (idAndKindMatch && currentStoragePath === newStoragePath) {
+      let revalidationFailed = false;
+      try { deps.revalidatePath('/'); } catch { revalidationFailed = true; }
+      return jsonPartial('Asset replacement applied; verification incomplete; reconciliation required.', {
+        applied: true,
+        oldObjectRemoved: false,
+        revalidated: !revalidationFailed,
+        asset: toSafeAssetResponse(replacement),
+        reconciliationRequired: true,
+      });
+    }
+
+    if (stateRead && idAndKindMatch && currentStoragePath !== newStoragePath) {
+      const newObjectRemoved = await removeUnreferencedObject(supabase, assetId, newStoragePath);
+      if (newObjectRemoved) return jsonError(500, 'Asset replacement failed.');
+      return jsonPartial('Asset replacement verification incomplete; reconciliation required.', { reconciliationRequired: true });
+    }
+    if (stateRead && currentState === null) {
+      const newObjectRemoved = await removeUnreferencedObject(supabase, assetId, newStoragePath);
+      if (newObjectRemoved) return jsonError(500, 'Asset replacement failed.');
+      return jsonPartial('Asset replacement verification incomplete; reconciliation required.', { reconciliationRequired: true });
+    }
+    return jsonPartial('Asset replacement verification incomplete; reconciliation required.', { reconciliationRequired: true });
   }
 
-  const replacement = {
-    ...currentAsset,
-    mime: content.mime,
-    sizeBytes: content.sizeBytes,
-    storagePath: newStoragePath,
-    width: null,
-    height: null,
-    alt: metadata.alt,
-    caption: metadata.caption,
-    title: metadata.title,
-  };
   const oldObjectRemoved = await removeStorageObject(supabase, oldStoragePath);
   let revalidationFailed = false;
   try {
@@ -400,6 +495,7 @@ export async function handleAssetDelete(
     return jsonError(403, 'Admin access denied.');
   }
   if (!hasValidAssetId(assetId)) return jsonError(400, 'Asset id is invalid.');
+  assetId = assetId.toLowerCase();
 
   let currentAsset;
   try {
@@ -433,7 +529,7 @@ export async function handleAssetDelete(
       .eq('kind', currentAsset.kind)
       .select('id')
       .maybeSingle();
-    if (deleteResult.error || !deleteResult.data || deleteResult.data.id !== assetId) throw new Error('No verified row deletion');
+    if (deleteResult.error || !deleteResult.data || !idsMatch(deleteResult.data.id, assetId)) throw new Error('No verified row deletion');
   } catch {
     return jsonError(500, 'Asset deletion failed.');
   }
