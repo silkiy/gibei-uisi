@@ -5,6 +5,8 @@ import type { AssetKind } from '@/lib/admin/contracts';
 import type { SafeAssetResponse } from '@/lib/admin/assets';
 import { ASSET_UPLOAD_ACCEPT } from '@/lib/admin/asset-validation';
 
+const ASSET_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export interface AssetUploadProps {
   kind: AssetKind;
   label: string;
@@ -20,6 +22,20 @@ function errorMessage(body: unknown, fallback: string): string {
   if (typeof body !== 'object' || body === null) return fallback;
   const message = (body as { error?: unknown }).error;
   return typeof message === 'string' && message.trim().length > 0 ? message : fallback;
+}
+
+function bodyRecord(body: unknown): Record<string, unknown> {
+  return typeof body === 'object' && body !== null ? body as Record<string, unknown> : {};
+}
+
+function assetUrl(assetId: string): string {
+  return `/api/admin/assets/${encodeURIComponent(assetId)}`;
+}
+
+function safeAsset(value: unknown): SafeAssetResponse | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const id = (value as { id?: unknown }).id;
+  return typeof id === 'string' && ASSET_ID_PATTERN.test(id) ? value as SafeAssetResponse : null;
 }
 
 export function AssetUpload({
@@ -48,11 +64,28 @@ export function AssetUpload({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const currentAssetId = assetId === undefined ? internalAssetId : assetId;
+  const hasAssetId = typeof currentAssetId === 'string' && currentAssetId.length > 0;
+  const validAssetId = typeof currentAssetId === 'string' && ASSET_ID_PATTERN.test(currentAssetId);
+  const replacing = validAssetId;
+  const confirmDelete = confirmDeleteId !== null && confirmDeleteId === currentAssetId && validAssetId;
+  const accepted = acceptedTypeHints ?? ASSET_UPLOAD_ACCEPT[kind];
+  const acceptedDescriptionId = `${idPrefix}-accepted`;
 
   useEffect(() => {
     if (confirmDelete) confirmButtonRef.current?.focus();
   }, [confirmDelete]);
+
+  async function notifyChange(asset: SafeAssetResponse | null): Promise<void> {
+    try {
+      await onChange?.(asset);
+    } catch {
+      setError('Operation succeeded but consumer notification failed.');
+      setStatus('');
+    }
+  }
 
   async function handleUpload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -68,11 +101,15 @@ export function AssetUpload({
       setStatus('');
       return;
     }
+    if (hasAssetId && !replacing) {
+      setError('Asset id is invalid.');
+      setStatus('');
+      return;
+    }
 
     setBusy(true);
     setError('');
     setStatus('');
-    const replacing = currentAssetId !== null;
     const formData = new FormData();
     formData.append('file', file);
     formData.append('alt', alt.trim());
@@ -80,55 +117,103 @@ export function AssetUpload({
     if (title.trim()) formData.append('title', title.trim());
     if (!replacing) formData.append('kind', kind);
 
+    let succeeded = false;
+    let notifyAsset: SafeAssetResponse | null = null;
     try {
-      const response = await fetch(replacing ? `/api/admin/assets/${currentAssetId}` : '/api/admin/assets', {
+      const response = await fetch(replacing && currentAssetId ? assetUrl(currentAssetId) : '/api/admin/assets', {
         method: replacing ? 'PUT' : 'POST',
         body: formData,
       });
       const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(errorMessage(body, replacing ? 'Asset replacement failed.' : 'Asset upload failed.'));
-      const uploaded = body as SafeAssetResponse;
+      const responseBody = bodyRecord(body);
+      const operationName = replacing ? 'Asset replacement' : 'Asset upload';
+      if (!response.ok) {
+        const message = errorMessage(body, `${operationName} failed.`);
+        if (replacing && responseBody.applied === true) {
+          const uploaded = safeAsset(responseBody.asset);
+          if (uploaded) {
+            setInternalAssetId(uploaded.id);
+            notifyAsset = uploaded;
+          }
+          setStatus('');
+          setError(message);
+          succeeded = true; // server operation applied; response was not full success
+          if (notifyAsset) await notifyChange(notifyAsset);
+          return;
+        }
+        throw new Error(message);
+      }
+      const uploaded = safeAsset(responseBody);
+      if (!uploaded) throw new Error(`${operationName} failed.`);
       setInternalAssetId(uploaded.id);
       setStatus(replacing ? 'Asset berhasil diganti.' : 'Asset berhasil diunggah.');
       if (fileRef.current) fileRef.current.value = '';
       setSelectedFileName('');
-      onChange?.(uploaded);
+      succeeded = true;
+      await notifyChange(uploaded);
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Asset upload failed.');
+      // Only failures thrown before server success reach this catch; `notifyChange` never rethrows.
+      if (!succeeded) {
+        setError(caught instanceof Error ? caught.message : replacing ? 'Asset replacement failed.' : 'Asset upload failed.');
+        setStatus('');
+      }
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleDelete() {
-    if (busy || !currentAssetId) return;
-    setConfirmDelete(false);
+  async function handleDelete(expectedId: string) {
+    if (busy) return;
+    if (!currentAssetId || currentAssetId !== expectedId || !ASSET_ID_PATTERN.test(expectedId) || confirmDeleteId !== expectedId) {
+      setConfirmDeleteId(null);
+      setError('Asset confirmation is no longer valid.');
+      setStatus('');
+      deleteButtonRef.current?.focus();
+      return;
+    }
+
+    setConfirmDeleteId(null);
     setBusy(true);
     setError('');
     setStatus('');
+    let succeeded = false;
     try {
-      const response = await fetch(`/api/admin/assets/${currentAssetId}`, { method: 'DELETE' });
+      const response = await fetch(assetUrl(expectedId), { method: 'DELETE' });
       const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) throw new Error(errorMessage(body, 'Asset deletion failed.'));
+      const responseBody = bodyRecord(body);
+      const message = errorMessage(body, 'Asset deletion failed.');
+      if (!response.ok) {
+        if (responseBody.metadataRemoved === true) {
+          setInternalAssetId(null);
+          setStatus('');
+          setError(message);
+          succeeded = true;
+          await notifyChange(null);
+          return;
+        }
+        throw new Error(message);
+      }
       setInternalAssetId(null);
       setStatus('Asset berhasil dihapus.');
-      onChange?.(null);
+      succeeded = true;
+      await notifyChange(null);
+      fileRef.current?.focus();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Asset deletion failed.');
+      // `notifyChange` captures consumer failure without turning server success into server failure.
+      if (!succeeded) {
+        setError(caught instanceof Error ? caught.message : 'Asset deletion failed.');
+        setStatus('');
+      }
+      deleteButtonRef.current?.focus();
     } finally {
       setBusy(false);
     }
   }
 
   function cancelDelete() {
-    setConfirmDelete(false);
+    setConfirmDeleteId(null);
     deleteButtonRef.current?.focus();
   }
-
-  const currentAssetId = assetId === undefined ? internalAssetId : assetId;
-  const replacing = currentAssetId !== null;
-  const accepted = acceptedTypeHints ?? ASSET_UPLOAD_ACCEPT[kind];
-  const acceptedDescriptionId = `${idPrefix}-accepted`;
 
   return (
     <section className="rounded-lg border border-slate-200 bg-white p-4" aria-labelledby={`${idPrefix}-heading`}>
@@ -146,6 +231,7 @@ export function AssetUpload({
             required
             accept={accepted}
             aria-describedby={acceptedDescriptionId}
+            aria-invalid={Boolean(error)}
             disabled={busy}
             className="mt-1 block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-medium file:text-slate-800 hover:file:bg-slate-200 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
             onChange={(event) => {
@@ -158,6 +244,7 @@ export function AssetUpload({
             Tipe yang didukung: {accepted}. Ukuran dan validasi konten diperiksa server.
           </p>
           {selectedFileName ? <p className="mt-1 text-xs text-slate-600">File dipilih: {selectedFileName}</p> : null}
+          {hasAssetId && !replacing ? <p role="alert" className="mt-1 text-sm text-red-700">Asset id is invalid.</p> : null}
         </div>
         <div>
           <label htmlFor={altId} className="block text-sm font-medium text-slate-800">Alt text wajib</label>
@@ -211,7 +298,7 @@ export function AssetUpload({
               ref={deleteButtonRef}
               type="button"
               disabled={busy}
-              onClick={() => setConfirmDelete(true)}
+              onClick={() => currentAssetId && setConfirmDeleteId(currentAssetId)}
               className="rounded-md border border-red-300 px-3 py-2 text-sm font-medium text-red-800 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60"
             >
               Hapus aset
@@ -220,7 +307,7 @@ export function AssetUpload({
         </div>
       </form>
 
-      {confirmDelete ? (
+      {confirmDelete && confirmDeleteId ? (
         <div
           role="alertdialog"
           aria-modal="false"
@@ -228,7 +315,11 @@ export function AssetUpload({
           aria-describedby={`${idPrefix}-confirm-description`}
           className="mt-4 rounded-md border border-red-300 bg-red-50 p-3"
           onKeyDown={(event) => {
-            if (event.key === 'Escape') cancelDelete();
+            if (event.key === 'Escape') {
+              event.preventDefault();
+              event.stopPropagation();
+              cancelDelete();
+            }
           }}
         >
           <p id={`${idPrefix}-confirm-title`} className="text-sm font-semibold text-red-950">Hapus aset permanen?</p>
@@ -240,7 +331,7 @@ export function AssetUpload({
               ref={confirmButtonRef}
               type="button"
               disabled={busy}
-              onClick={handleDelete}
+              onClick={() => handleDelete(confirmDeleteId)}
               className="rounded-md bg-red-700 px-3 py-2 text-sm font-medium text-white hover:bg-red-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60"
             >
               Hapus permanen
