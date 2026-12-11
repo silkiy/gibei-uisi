@@ -13,8 +13,8 @@ export async function checkContactSection(page, baseURL) {
   );
   assert.equal(
     await page.locator('main > section').count(),
-    8,
-    'Homepage should keep its seven original sections and add Contact',
+    9,
+    'Homepage should keep original sections and add Contact + Partners',
   );
   assert.deepEqual(
     await contact
