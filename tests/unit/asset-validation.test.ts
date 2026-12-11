@@ -222,11 +222,18 @@ test('generated ids + accepted UUID case are canonical lowercase', () => {
   assert.ok(generatedStoragePath('image', mixedCaseId.toUpperCase(), '.png', randomId).includes(`/${mixedCaseId}/`));
 });
 
+test('macro-enabled + active Office inner extensions are rejected case-insensitively', () => {
+  for (const name of ['x.xla.png', 'x.xlam.png', 'x.xls.png', 'x.xlsb.png', 'x.xlsm.png', 'x.xlt.png', 'x.xltm.png', 'x.xltx.png', 'x.xlm.png', 'x.ppsm.png', 'x.pptm.png', 'x.ppam.png']) {
+    assert.throws(() => validateAssetContent(invalidContent({ originalName: name })), AssetValidationError, name);
+  }
+});
+
 test('space-padded dangerous inner extensions are rejected case-insensitively', () => {
   const padding = [
     'x.exe .png', 'x.svg .png', 'x.html .png',
     'x.docx.php .png', 'x.docx. php.png', 'x.docx.php .png', 'x.docx.docm.png',
     'x.docx.pptm.png', 'x.docx.dotm.png', 'x.docx.docm .png', 'x.docx.pptm .png', 'x.docx.dotm .png',
+    'x.docx.php\u200B.png', 'x.docx. php\u200C.png', 'x.docx.php\u200D .png',
     'x.docx. php.png',
   ];
   for (const name of padding) assert.throws(() => validateAssetContent(invalidContent({ originalName: name })), AssetValidationError, name);
