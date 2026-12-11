@@ -87,8 +87,10 @@ const DANGEROUS_EXTENSIONS = new Set([
   'docm',
   'dotm',
   'exe',
+  'hta',
   'htm',
   'html',
+  'inf',
   'jar',
   'js',
   'jse',
@@ -105,16 +107,21 @@ const DANGEROUS_EXTENSIONS = new Set([
   'php3',
   'php4',
   'php5',
+  'phar',
   'phtml',
   'pif',
   'pl',
+  'ppsm',
   'pptm',
   'potm',
   'ps1',
+  'psd1',
+  'psm1',
   'py',
   'rb',
   'reg',
   'scf',
+  'sct',
   'scr',
   'sh',
   'shtml',
@@ -123,6 +130,7 @@ const DANGEROUS_EXTENSIONS = new Set([
   'sys',
   'ts',
   'tsx',
+  'url',
   'vbe',
   'vbs',
   'wasm',
@@ -131,6 +139,8 @@ const DANGEROUS_EXTENSIONS = new Set([
   'wsf',
   'wsh',
   'xhtml',
+  'xll',
+  'xlsm',
   'xml',
   'xsl',
   'xslt',
@@ -202,7 +212,7 @@ function validateOriginalName(value: unknown): string {
   for (const dangerousExtension of parts.slice(1)) {
     if (DANGEROUS_EXTENSIONS.has(dangerousExtension.trim().toLowerCase())) throw new AssetValidationError('Unsafe file name.');
   }
-  const baseName = (parts[0] ?? '').toLowerCase();
+  const baseName = (parts[0] ?? '').trim().replace(/\u00a0/g, '').toLowerCase();
   if (WINDOWS_RESERVED_NAMES.has(baseName)) throw new AssetValidationError('Unsafe file name.');
   return value;
 }
@@ -314,5 +324,5 @@ export function generatedStoragePath(kind: AssetKind, assetId: string, extension
     throw new AssetValidationError('Random id is invalid.');
   }
   if (!GENERATED_EXTENSIONS_BY_KIND[kind].includes(extension)) throw new AssetValidationError('Extension is invalid.');
-  return `${kind}/${assetId}/${randomId}${extension}`;
+  return `${kind}/${assetId.toLowerCase()}/${randomId}${extension}`;
 }
