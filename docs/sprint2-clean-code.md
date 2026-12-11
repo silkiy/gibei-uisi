@@ -24,7 +24,7 @@ The existing repo conventions are adopted rather than inventing a separate style
 - Comments explain *why*, not what. No feature change mixed into refactoring. No test weakened.
 - Checks: `pnpm lint`, `pnpm typecheck`, `pnpm build`, `node --test "tests/unit/*.test.ts"`, `pnpm test:ui`, `git diff --check`, secret scan.
 - Windows uses repo `next dev/build --webpack`; don’t replace. `.env`, secrets, remote production, generated `next-env.d.ts`, logs, and test data are not changed.
-- Formatting-only + formatter setup are not part of this slice. Prettier / `jscpd` / Lizard require separate approval and a new baseline.
+- Formatting-only + formatter setup are not part of this slice. Prettier requires separate approval + a new baseline. `jscpd` + Lizard were run **ephemerally** for a separate before/after re-measure; no project dependency + no lockfile change.
 
 Team items still needing confirmation: named owners, formatter, shared breakpoint source, complexity/coverage thresholds, reviewer, sprint duration, and which conflicts are approved.
 
@@ -46,8 +46,8 @@ Relevant starting inventory included `SiteHeader.tsx` (126 lines), `DivisionsSec
 
 Baseline attempts that could not be measured:
 
-- `jscpd`: command not found; no cloned-code percentage.
-- `Lizard`: command not found; no cyclomatic complexity / NLOC numeric baseline.
+- `jscpd`: project command not found at original baseline; no cloned-code percentage at that time. Separate supplemental baseline + re-measure below was later run ephemerally.
+- `Lizard`: project command not found at original baseline; no cyclomatic complexity / NLOC numeric baseline at that time. Separate supplemental baseline + re-measure below was later run ephemerally.
 - `pnpm test:ui`: `Cannot find package 'playwright'`; `@axe-core/playwright` unavailable.
 - Coverage and Prettier checks: not run.
 - **Carry-over `pnpm audit`:** Phase 1 recorded five pre-existing transitive advisories (`cross-spawn`, `minimatch`); not fixed in this refactoring.
@@ -56,9 +56,9 @@ Baseline attempts that could not be measured:
 
 | # | Code smell | Bukti aktual | Teknik refactoring | Sprint 2 status |
 |---|---|---|---|---|
-| 1 | **Long Method** | `SiteHeader` first `useEffect`, original lines 24–73; `updateActiveSection` has scroll-spy + header + scheduling | **Extract Method**; then **Extract Hook**: `useScrollSpy`, `useHeaderOffset`, `scheduleUpdate`, `isAtPageBottom` | **Partially addressed:** `isAtPageBottom` extracted; method/component not fully shortened; rest pending |
+| 1 | **Long Method** | `SiteHeader` first `useEffect`, original lines 24–73; `updateActiveSection` has scroll-spy + header + scheduling | **Extract Method**; then **Extract Hook**: `useScrollSpy`, `useHeaderOffset`, `scheduleUpdate`, `isAtPageBottom` | **Partially addressed:** `isAtPageBottom` extracted; method/component not fully shortened; rest pending. Actual Lizard re-measure: no complexity reduction; rest pending |
 | 2 | **Large Class / Large Component** | `SiteHeader` combines scroll-spy, header offset, responsive menu, dismissal, navigation, rendering | **Extract Class**; React **Extract Hook + Component**: `MainNavigation`, `MenuToggle`, `useScrollSpy`, `useHeaderOffset`, `useMenuDismissal`, `useResponsiveMenu` | **Pending**; preserve markup + keyboard + responsive + public output |
-| 3 | **Duplicate Code** | `DivisionsSection`, `MembersSection`, `PublicationSection`, `EventsSection` repeat `<section>`, `.container`, `.section-heading`, title/eyebrow shell | **Extract Method** → **Extract Component**: `Section`, `SectionHeading` / `SectionShell` | **Pending**; don’t merge different markup or alter section titles/layout |
+| 3 | **Duplicate Code** | `DivisionsSection`, `MembersSection`, `PublicationSection`, `EventsSection` repeat `<section>`, `.container`, `.section-heading`, title/eyebrow shell | **Extract Method** → **Extract Component**: `Section`, `SectionHeading` / `SectionShell` | **Pending**; `jscpd` `src` scan found no clones at defaults, which doesn’t disprove this verified shell repetition; don’t merge different markup or alter section titles/layout |
 | 4 | **Magic Number** | `SiteHeader` `scrollPaddingTop + 2`, `scrollHeight - 2`, `min-width: 1200px`, `'beranda'`; `2` replaced in scroll checks | **Replace Magic Number with Constant**: `BOTTOM_SCROLL_TOLERANCE_PX`, `SCROLL_PADDING_TOLERANCE_PX`, `DESKTOP_NAV_MIN_WIDTH_PX`, `INITIAL_ACTIVE_SECTION_ID`; shared CSS breakpoint | **Partially addressed:** two scroll `2`s named; `1200` + other smells pending; tolerance `2`, not `1200`, extracted |
 | 5 | **Poor Naming + Primitive Obsession** | `current`, `frame`, `open`, `navigate`, `disposed`; `navigation` tuple `[id,label]`, `id`, `label` accessed positionally | **Rename** + **Introduce Parameter Object**: `currentSectionId`, `animationFrameId`, `isNavigationOpen`, `navigateToSection`, `isDisposed`, `NavigationItem` | **Pending**; no rendered output change |
 
@@ -118,14 +118,14 @@ node --test "tests/unit/*.test.ts"
 |---|---|---|---|
 | Full unit | **18/18 passed** | **23/23 passed** | +5 focused tests; no original test removed/weakened |
 | Focused `is-at-page-bottom` | helper not present; baseline expression verified in browser | **5/5 passed** | boundary + explicit tolerance + no-scroll cases |
-| `pnpm lint` | passed | **passed** | no warnings |
+| `pnpm lint` | passed | **passed for Sprint 2 slice**; current repo-wide recheck has four unrelated pre-existing warnings | Scoped ESLint on changed source + test currently passes; see **Kendala** for current full-repo result |
 | `pnpm typecheck` | passed | **passed** | Next typegen + `tsc --noEmit` |
 | `pnpm build` | passed | **passed** | Next 16 webpack production build |
 | `git diff --check` | passed | **passed** | final check repeated after docs |
 | Public rendering no-change | `.division-card=8`, `.publication-card=3`, `.event-card=0`, `#kegiatan figure=2`, `h1=1`, no console errors | same checks after + `#kontak`, `atBottom=true`, no console errors | **checked available DOM + runtime**; full screenshot visual + Playwright + axe not run |
 | Scroll-spy behavior | scroll to bottom `aria-current=location`, `#kontak`, console `[]`, `atBottom=true` | scroll to bottom `aria-current=location`, `#kontak`, console `[]`, `atBottom=true` | same checked scenario |
-| Lizard complexity | not measured | **not re-measured**; `SiteHeader` total line count rose 126→131 while bottom check moved out; don’t claim reduction without metric | no numeric claim |
-| `jscpd` duplication | not measured | **not re-measured** | no numeric claim |
+| Lizard complexity | **measured** on clean `e87ac05` worktree + current source; output [before](sprint2-evidence/lizard-before.txt) | **re-measured** on current source; output [after](sprint2-evidence/lizard-after.txt); `SiteHeader` total line count rose 126→131 while bottom check moved out | **No complexity reduction claim**; see detailed before/after below |
+| `jscpd` duplication | **measured** on clean `e87ac05` worktree; output [before](sprint2-evidence/jscpd-before.json) | **re-measured** on current source; output [after](sprint2-evidence/jscpd-after.json) | **No duplication reduction claim**; no clones found at selected scan/default thresholds before + after; see detailed before/after below |
 | `pnpm test:ui` | blocked | **blocked** | `playwright` + `@axe-core/playwright` unavailable |
 | **Mutation check** | `isAtPageBottom` `>=` temporarily changed to `<` | **4 tests failed**, restored `>=`, focused **5/5 passed** | test can catch inverted comparison; no test left weakened |
 
@@ -171,16 +171,86 @@ restored >=
 tests 5 / pass 5 / fail 0
 ```
 
+### Supplemental Lizard + jscpd before/after re-measure
+
+**Run:** 2026-12-11.
+
+**Before:** clean detached `git worktree` at `main @ e87ac05d70893743d4a98d3e57074f630fc09911`.
+
+**After:** current source snapshot `65ca017c8726c09f697c11b1d6702d9d9ca62ce6`; only this report update was added afterward, no source-code change.
+
+**Same scope + conditions:** `src`; **Lizard `1.26.1`**; **jscpd `5.4.3`**; same versions + options before/after. No project `package.json` / lockfile / configuration change. Tools were installed/run **ephemerally**; no remote/production action.
+
+Core commands (output paths omitted here; raw outputs are linked above):
+
+```sh
+# before worktree + after repo
+lizard src
+
+pnpm dlx jscpd@5.4.3 src \
+  --format 'tsx,typescript,javascript,jsx,css' \
+  --reporters 'console,json'
+```
+
+On PowerShell, the comma-separated values must be quoted. Output was saved as UTF-8. The `jscpd` scan restricts formats to code + CSS; it does not scan `src/assets` license `.txt`, generated output, `node_modules`, or repo files outside `src`. Lizard uses its own recognized source discovery. No custom complexity/duplication threshold was added. Results therefore cover `src`, **not full-repo duplication**.
+
+#### Lizard summary
+
+| Metric | Before | After | Change | Interpretation |
+|---|---:|---:|---:|---|
+| Total NLOC | 1165 | 1180 | **+15** | No total NLOC reduction |
+| Function count | 74 | 75 | **+1** | New `isAtPageBottom` helper; no original function removed |
+| Avg.NLOC | 10.4 | 10.4 | 0 | No change |
+| AvgCCN | 2.3 | 2.3 | 0 | No cyclomatic-complexity reduction |
+| Avg.token | 46.3 | 46.1 | -0.2 | Small change; not a smell-specific proof |
+| Warning count | 0 | 0 | 0 | No threshold exceeded before/after; no claim smells eliminated |
+| Analyzed files | 28 | 29 | +1 | New `is-at-page-bottom.ts`; original files not removed |
+
+**`SiteHeader` specifics:**
+
+| Metric | Before | After | Change |
+|---|---:|---:|---:|
+| `SiteHeader.tsx` physical lines | 126 | 131 | +5 |
+| `SiteHeader.tsx` Lizard NLOC | 112 | 117 | +5 |
+| `SiteHeader` component NLOC | 27 | 27 | 0 |
+| `SiteHeader` component CCN | 5 | 5 | 0 |
+| `SiteHeader` component `length` | 109 | 113 | +4 |
+| `updateActiveSection` NLOC | 16 | 20 | +4 |
+| `updateActiveSection` CCN | 8 | 8 | **no reduction** |
+| `updateActiveSection` `length` | 18 | 22 | +4 |
+| `(anonymous)` scroll effect NLOC | 18 | 18 | 0 |
+| `(anonymous)` scroll effect CCN | 2 | 2 | 0 |
+| `(anonymous)` scroll effect `length` | 50 | 54 | +4 |
+| New `isAtPageBottom` NLOC / CCN / PARAM / length | — | 8 / 2 / 4 / 8 | new helper |
+
+Bottom-check logic moved to a pure helper and `BOTTOM_SCROLL_TOLERANCE_PX`, but **the full Long Method + Large Component extraction did not happen in this slice**; overall +15 NLOC + one function must not be presented as simplification. CCN at the reported `SiteHeader` / `updateActiveSection` locations was not reduced. No Lizard warning threshold was exceeded in either run, which does not prove behavior or design preservation; separate tests + rendered checks are required.
+
+#### `jscpd` summary — `src`, code + CSS formats
+
+| Metric | Before | After | Change |
+|---|---:|---:|---:|
+| Sources analyzed | 29 | 29 | 0 |
+| Clones found | **0** | **0** | 0 |
+| Duplicated lines | 0 | 0 | 0 |
+| Duplicated tokens | 0 | 0 | 0 |
+| Duplicated lines percentage | 0.00% | 0.00% | 0 |
+| Duplicated tokens percentage | 0.00% | 0.00% | 0 |
+| Total lines scanned | 1731 | 1736 | +5 |
+| Total tokens scanned | 15109 | 15119 | +10 |
+
+**No numeric duplicated-code reduction was shown.** A `jscpd` no-clones result at selected/default thresholds does not disprove **Duplicate Code** verified by inspection, especially repeated `<section>` / `.container` / `.section-heading` shells with different inner content; it means no clone met this scan’s format + threshold + scope rules. No `Section` / `SectionHeading` refactoring was performed. A lower-threshold scan, narrower code scope, or full-repo scan would be a separate baseline + re-measure, not retroactive evidence.
+
 ### Kendala + rencana sisa sprint
 
 **Blocked / not verified**
 
 1. `pnpm test:ui` can’t start; `playwright` + `@axe-core/playwright` not installed. No full Playwright, axe, keyboard E2E, responsive suite, screenshot visual regression claim. Browser checks run separately. Can supply `UI_PLAYWRIGHT_MODULE`, `UI_AXE_MODULE`, or approve `pnpm add -D playwright @axe-core/playwright`, then run with server.
-2. `jscpd`, `Lizard`, Prettier, coverage not installed/run. No numeric duplicate/complexity reduction. Can add after permission + baseline.
+2. `jscpd`, `Lizard` were run ephemerally before + after on `src`; no project dependency added. Results show **no numeric duplicate/complexity reduction**; see supplemental re-measure. Originally, project commands were unavailable; no tool output was fabricated. **Prettier + coverage** not installed/run. Adding permanent tooling requires permission + separate baseline.
 3. Node `v26.15.0`, repo asks `24.22.1`; verification on required Node still needed.
 4. **`.event-card` test baseline conflict:** `tests/browser/beranda.mjs` expects `.event-card == 2`, component renders two `<figure>`. Don’t weaken test; separately decide test correction vs component contract, no feature in refactoring.
 5. No Supabase isolated DB / Supabase CLI / Docker verification in Sprint 2. No remote/production DB; no migration reset. Phase1 Supabase runtime + RLS checks remain pending. No secrets.
 6. Team member names + per-member PR split + formatter + complexity thresholds need team decision.
+7. **Current repo-wide `pnpm lint` is not green in this environment:** generated `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` has four `@typescript-eslint/no-unused-vars` warnings (`crypto`, `serializedToolInput`, `toolInput`, `payload`); `--max-warnings 0` fails. The file is **ignored generated runtime tooling**, not repository source + nothing in `.github` was changed; no fix was made. Scoped `pnpm exec eslint src/components/site/SiteHeader.tsx src/components/site/is-at-page-bottom.ts tests/unit/is-at-page-bottom.test.ts --max-warnings 0` **passed**. Full `pnpm exec eslint . --max-warnings 0 --ignore-pattern '.github/modernize/.runtime/**'` **passed** when generated runtime is excluded. The plain `pnpm lint` passed evidence above belongs to the Sprint 2 slice + clean generated-runtime conditions, not this currently failing repo-wide check.
 
 **Remaining sprint**
 
@@ -189,7 +259,7 @@ tests 5 / pass 5 / fail 0
 - Finish **Poor Naming + `NavigationItem` + Rename**; `current→currentSectionId`, `frame→animationFrameId`, `open→isNavigationOpen`, `navigate→navigateToSection`, `disposed→isDisposed`.
 - Remaining **Magic Number** `1200`, shared CSS breakpoint, `'beranda'`, perhaps `scrollPaddingTop`, `headerHeight`; don’t rename unrelated numbers.
 - Optional `DivisionsSection.highlight`.
-- Re-measure `Lizard`, `jscpd`, full `pnpm test:ui`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, full unit + no-change + no-draft-leak + secrets + `git diff`.
+- Re-measure `Lizard` + `jscpd` **after each additional refactoring** (baseline + after; same scope/version); current `src` re-measure for this slice is complete but showed no numeric reduction. Still run full `pnpm test:ui`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, full unit + no-change + no-draft-leak + secrets + `git diff`.
 - Fill **commit/PR links**, owner names, **test output BEFORE + AFTER**, kendala + sisa sprint in this report; final code review + scope audit; human approval. No merge/push performed.
 
 **Not touched intentionally:** public layout / titles / content / other sections / features; `renderSeed`, P2 assets, P3 section CRUD; `next-env.d.ts`; `.env`, `.env.local`, `.env.example`; old conflicting docs (`docs/rebuild-v2.md`, old PRD / plans, `tasks/*`); remote DB / production; no test data or logs changed.
