@@ -104,7 +104,8 @@ function referenceIds(value: unknown): string[] {
 
 function isReferenceToOtherAsset(value: unknown, assetId: string): boolean {
   if (typeof value !== 'object' || value === null) return false;
-  return (value as { id?: unknown }).id !== assetId;
+  const referenceId = (value as { id?: unknown }).id;
+  return typeof referenceId === 'string' && referenceId.toLowerCase() !== assetId.toLowerCase();
 }
 
 export async function findAssetReferences(
