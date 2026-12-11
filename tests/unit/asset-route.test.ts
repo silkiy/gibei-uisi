@@ -256,6 +256,25 @@ test('same-origin checks reject cross-site POST while no-Origin non-browser + ma
   assert.equal((await handleAssetUpload(sameOrigin, deps(makeSupabase().supabase))).status, 201);
 });
 
+test('CSRF cannot spoof X-Forwarded-Host/Proto + scheme + origin matching', async () => {
+  const { supabase, calls } = makeSupabase();
+  const spoofed = makeRequest(formData(), { origin: 'https://evil.example' });
+  spoofed.headers.set('x-forwarded-host', 'evil.example');
+  spoofed.headers.set('x-forwarded-proto', 'https');
+  spoofed.headers.set('host', 'evil.example');
+  assert.equal((await handleAssetUpload(spoofed, deps(supabase))).status, 403);
+  assert.equal(calls.uploads.length, 0);
+
+  const schemeMismatch = makeRequest(formData(), { origin: 'https://127.0.0.1' });
+  assert.equal((await handleAssetUpload(schemeMismatch, deps(supabase))).status, 403);
+  assert.equal(calls.uploads.length, 0);
+
+  const invalidOrigin = makeRequest(formData(), { origin: 'null' });
+  invalidOrigin.headers.set('x-forwarded-host', '127.0.0.1');
+  assert.equal((await handleAssetUpload(invalidOrigin, deps(supabase))).status, 403);
+  assert.equal(calls.uploads.length, 0);
+});
+
 test('partial DB insert failure removes generated object + only generated metadata; no revalidation success', async () => {
   const { supabase, calls } = makeSupabase({ insertError: true });
   const revalidated: string[] = [];
