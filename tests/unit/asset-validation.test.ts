@@ -4,6 +4,7 @@ import {
   AssetValidationError,
   MAX_ASSET_SIZE_BYTES,
   assertOnlyFormDataKeys,
+  generatedStoragePath,
   validateAssetContent,
   validateAssetKind,
   validateAssetMetadata,
@@ -189,4 +190,39 @@ test('oversized + unsafe length + invalid kind rejected per kind; conservative l
       bytes: oversized,
     }), AssetValidationError, kind);
   }
+});
+
+test('generatedStoragePath restricts generated extensions per kind + rejects active/executable + traversal + wrong-case', () => {
+  const assetId = '00000000-0000-0000-0000-000000000123';
+  const randomId = '00000000-0000-0000-0000-000000000999';
+  const valid = [
+    ['image', '.jpg'], ['image', '.png'], ['image', '.webp'],
+    ['pdf', '.pdf'],
+    ['slide', '.ppt'], ['slide', '.pptx'],
+    ['document', '.doc'], ['document', '.docx'], ['document', '.txt'],
+  ] as const;
+  for (const [kind, extension] of valid) {
+    assert.ok(generatedStoragePath(kind, assetId, extension, randomId).endsWith(extension));
+  }
+  const invalid = [
+    '.exe', '.dll', '.js', '.mjs', '.cjs', '.php', '.svg', '.svgz', '.html', '.xhtml',
+    '.docm', '.pptm', '.dotm', '.xml', '.jar', '.wasm', '.htm', '.shtml', '.sh', '.bat',
+    '.PNG', '.png ', '.png\0', '../x', '.docx ', '.docx\0', '.docx.exe', '.docx.html',
+  ];
+  for (const extension of invalid) assert.throws(() => generatedStoragePath('image', assetId, extension, randomId), AssetValidationError, extension);
+  for (const extension of ['.png', '.pdf', '.pptx', '.docx']) {
+    const kind = extension === '.png' ? 'pdf' : extension === '.pdf' ? 'image' : extension === '.pptx' ? 'document' : 'slide';
+    assert.throws(() => generatedStoragePath(kind, assetId, extension, randomId), AssetValidationError, `${kind} ${extension}`);
+  }
+});
+
+test('space-padded dangerous inner extensions are rejected case-insensitively', () => {
+  const padding = [
+    'x.exe .png', 'x.svg .png', 'x.html .png',
+    'x.docx.php .png', 'x.docx. php.png', 'x.docx.php .png', 'x.docx.docm.png',
+    'x.docx.pptm.png', 'x.docx.dotm.png', 'x.docx.docm .png', 'x.docx.pptm .png', 'x.docx.dotm .png',
+    'x.docx. php.png',
+  ];
+  for (const name of padding) assert.throws(() => validateAssetContent(invalidContent({ originalName: name })), AssetValidationError, name);
+  assert.doesNotThrow(() => validateAssetContent(invalidContent({ originalName: 'x.docx .png' })));
 });
