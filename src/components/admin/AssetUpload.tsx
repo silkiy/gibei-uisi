@@ -29,7 +29,7 @@ function bodyRecord(body: unknown): Record<string, unknown> {
 }
 
 function assetUrl(assetId: string): string {
-  return `/api/admin/assets/${encodeURIComponent(assetId)}`;
+  return `/api/admin/assets/${encodeURIComponent(assetId.toLowerCase())}`;
 }
 
 function safeAsset(value: unknown): SafeAssetResponse | null {
@@ -65,12 +65,25 @@ export function AssetUpload({
   const [error, setError] = useState('');
   const [status, setStatus] = useState('');
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [confirmDeleteKind, setConfirmDeleteKind] = useState<AssetKind | null>(null);
 
-  const currentAssetId = assetId === undefined ? internalAssetId : assetId;
+  const rawCurrentAssetId = assetId === undefined ? internalAssetId : assetId;
+  const currentAssetId = typeof rawCurrentAssetId === 'string' ? rawCurrentAssetId.toLowerCase() : rawCurrentAssetId;
   const hasAssetId = typeof currentAssetId === 'string' && currentAssetId.length > 0;
   const validAssetId = typeof currentAssetId === 'string' && ASSET_ID_PATTERN.test(currentAssetId);
   const replacing = validAssetId;
-  const confirmDelete = confirmDeleteId !== null && confirmDeleteId === currentAssetId && validAssetId;
+  const currentAssetKey = `${kind}\u0000${currentAssetId ?? ''}`;
+  const [previousAssetKey, setPreviousAssetKey] = useState(currentAssetKey);
+  if (previousAssetKey !== currentAssetKey) {
+    setPreviousAssetKey(currentAssetKey);
+    setConfirmDeleteId(null);
+    setConfirmDeleteKind(null);
+  }
+  const confirmDelete =
+    confirmDeleteId !== null &&
+    confirmDeleteId === currentAssetId &&
+    confirmDeleteKind === kind &&
+    validAssetId;
   const accepted = acceptedTypeHints ?? ASSET_UPLOAD_ACCEPT[kind];
   const acceptedDescriptionId = `${idPrefix}-accepted`;
 
@@ -78,11 +91,12 @@ export function AssetUpload({
     if (confirmDelete) confirmButtonRef.current?.focus();
   }, [confirmDelete]);
 
-  async function notifyChange(asset: SafeAssetResponse | null): Promise<void> {
+  async function notifyChange(asset: SafeAssetResponse | null, serverMessage = ''): Promise<void> {
     try {
       await onChange?.(asset);
     } catch {
-      setError('Operation succeeded but consumer notification failed.');
+      const consumerMessage = 'Operation succeeded but consumer notification failed.';
+      setError(serverMessage ? `${serverMessage} ${consumerMessage}` : consumerMessage);
       setStatus('');
     }
   }
@@ -129,16 +143,24 @@ export function AssetUpload({
       const operationName = replacing ? 'Asset replacement' : 'Asset upload';
       if (!response.ok) {
         const message = errorMessage(body, `${operationName} failed.`);
-        if (replacing && responseBody.applied === true) {
+        if (responseBody.applied === true) {
           const uploaded = safeAsset(responseBody.asset);
           if (uploaded) {
             setInternalAssetId(uploaded.id);
             notifyAsset = uploaded;
           }
+          const partialDetails = [
+            replacing && responseBody.oldObjectRemoved === false ? 'old object cleanup incomplete.' : '',
+            replacing && responseBody.revalidated === false ? 'revalidation incomplete.' : '',
+            !replacing && responseBody.revalidated === false ? 'revalidation incomplete.' : '',
+          ].filter(Boolean);
+          const partialMessage = [message, ...partialDetails].join(' ');
+          if (fileRef.current) fileRef.current.value = '';
+          setSelectedFileName('');
           setStatus('');
-          setError(message);
+          setError(partialMessage);
           succeeded = true; // server operation applied; response was not full success
-          if (notifyAsset) await notifyChange(notifyAsset);
+          if (notifyAsset) await notifyChange(notifyAsset, partialMessage);
           return;
         }
         throw new Error(message);
@@ -164,8 +186,9 @@ export function AssetUpload({
 
   async function handleDelete(expectedId: string) {
     if (busy) return;
-    if (!currentAssetId || currentAssetId !== expectedId || !ASSET_ID_PATTERN.test(expectedId) || confirmDeleteId !== expectedId) {
+    if (!currentAssetId || currentAssetId !== expectedId || !ASSET_ID_PATTERN.test(expectedId) || confirmDeleteId !== expectedId || confirmDeleteKind !== kind) {
       setConfirmDeleteId(null);
+      setConfirmDeleteKind(null);
       setError('Asset confirmation is no longer valid.');
       setStatus('');
       deleteButtonRef.current?.focus();
@@ -173,6 +196,7 @@ export function AssetUpload({
     }
 
     setConfirmDeleteId(null);
+    setConfirmDeleteKind(null);
     setBusy(true);
     setError('');
     setStatus('');
@@ -184,11 +208,18 @@ export function AssetUpload({
       const message = errorMessage(body, 'Asset deletion failed.');
       if (!response.ok) {
         if (responseBody.metadataRemoved === true) {
+          const partialDetails = [
+            responseBody.objectRemoved === false ? 'object cleanup incomplete.' : '',
+            responseBody.revalidated === false ? 'revalidation incomplete.' : '',
+          ].filter(Boolean);
+          const partialMessage = [message, ...partialDetails].join(' ');
           setInternalAssetId(null);
           setStatus('');
-          setError(message);
+          setError(partialMessage);
           succeeded = true;
-          await notifyChange(null);
+          await notifyChange(null, partialMessage);
+          // Partial delete removed the trigger; restore keyboard focus after `busy` re-enables controls.
+          window.requestAnimationFrame(() => fileRef.current?.focus());
           return;
         }
         throw new Error(message);
@@ -212,6 +243,7 @@ export function AssetUpload({
 
   function cancelDelete() {
     setConfirmDeleteId(null);
+    setConfirmDeleteKind(null);
     deleteButtonRef.current?.focus();
   }
 
@@ -298,7 +330,12 @@ export function AssetUpload({
               ref={deleteButtonRef}
               type="button"
               disabled={busy}
-              onClick={() => currentAssetId && setConfirmDeleteId(currentAssetId)}
+              onClick={() => {
+                if (currentAssetId) {
+                  setConfirmDeleteId(currentAssetId);
+                  setConfirmDeleteKind(kind);
+                }
+              }}
               className="rounded-md border border-red-300 px-3 py-2 text-sm font-medium text-red-800 hover:bg-red-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:opacity-60"
             >
               Hapus aset
