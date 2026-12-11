@@ -2,18 +2,22 @@ import Image from 'next/image';
 
 const members = [
   {
+    id: 'mem-ketua-umum',
     name: 'Nama Ketua Umum',
     role: 'Ketua Umum',
   },
   {
+    id: 'mem-wakil-ketua',
     name: 'Nama Wakil Ketua',
     role: 'Wakil Ketua',
   },
   {
+    id: 'mem-sekretaris',
     name: 'Nama Sekretaris',
     role: 'Sekretaris',
   },
   {
+    id: 'mem-bendahara',
     name: 'Nama Bendahara',
     role: 'Bendahara',
   },
@@ -40,7 +44,7 @@ export function MembersSection() {
         </p>
         <ul className="members-grid" aria-describedby="members-note">
           {members.map((member) => (
-            <li key={member.role}>
+            <li key={member.id}>
               <article className="member-card">
                 <div className="member-photo">
                   <Image
