@@ -35,7 +35,7 @@ function numberOrNull(value: unknown): number | null {
   return typeof value === 'number' ? value : null;
 }
 
-function parseAsset(value: unknown): Asset | null {
+export function parseAsset(value: unknown): Asset | null {
   if (typeof value !== 'object' || value === null) return null;
   const row = value as Record<string, unknown>;
   const kind = stringOr(row.kind);
@@ -58,6 +58,24 @@ function parseAsset(value: unknown): Asset | null {
   };
 
   return isSafeAssetMetadata(asset) ? asset : null;
+}
+
+export type SafeAssetResponse = Omit<Asset, 'storagePath' | 'bucket'>;
+
+export function toSafeAssetResponse(asset: Asset): SafeAssetResponse {
+  return {
+    id: asset.id,
+    kind: asset.kind,
+    mime: asset.mime,
+    sizeBytes: asset.sizeBytes,
+    width: asset.width,
+    height: asset.height,
+    alt: asset.alt,
+    caption: asset.caption,
+    title: asset.title,
+    isPublic: asset.isPublic,
+    createdAt: asset.createdAt,
+  };
 }
 
 async function hasPublishedReference(supabase: SupabaseClient, assetId: string): Promise<boolean> {
