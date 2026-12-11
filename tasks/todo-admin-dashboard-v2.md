@@ -87,7 +87,7 @@
   Route Handler `POST /api/admin/assets` (not Server Action body-size workaround); admin-only + same-origin + `requireAdmin` + RLS; allowed kinds; image JPEG/PNG/WebP; PDF; slides `.ppt/.pptx`; documents `.doc/.docx`/`text/plain` only; verify actual content **signature** + server MIME + extension matching + per-kind server size + required fields + safe generated name; reject SVG/HTML/executable + MIME palsu + oversized + unsafe paths + unknown keys; no client-only checks; no secrets.
   **Confirmed conservative per-kind size limits:** `image` **5 MiB**; `pdf` / `slide` / `document` **20 MiB** each. **Confirmed MIME allowlist:** `image/jpeg`, `image/png`, `image/webp`; `application/pdf`; `application/vnd.ms-powerpoint`, `application/vnd.openxmlformats-officedocument.presentationml.presentation`; `application/msword`, `application/vnd.openxmlformats-officedocument.wordprocessingml.document`, `text/plain`. No SVG/HTML/executable. Matching extensions; OLECF `.doc`/`.ppt` internal stream + OOXML `.docx`/`.pptx` package signatures; safe UTF-8 `.txt`.
   **Acceptance:** valid accepted; invalid type + invalid signature + oversized + spoofed MIME + SVG + HTML + exec + unsafe name rejected; admin-only; server-created `id` + `storage_path` + safe generated name; `alt` + caption + title + kind + metadata validated; upload returns safe fields only; partial upload + DB sync cleans generated object + generated metadata; `revalidatePath('/')`; no service role.
-  **Verification:** **64/64 full unit**; `node --test "tests/unit/*.test.ts"`; `pnpm lint`; `pnpm typecheck`; `pnpm build`. **Actual valid upload not run against real Supabase**; no remote.
+  **Verification:** **66/66 full unit**; `node --test "tests/unit/*.test.ts"`; `pnpm lint`; `pnpm typecheck`; `pnpm build`. **Actual valid upload not run against real Supabase**; no remote.
   **Dependencies:** P1-05; P2-01. **Scope:** M.
   **Files actually touched:** `src/app/api/admin/assets/route.ts`; `src/lib/admin/asset-upload.ts`; `src/lib/admin/asset-validation.ts`; `src/lib/admin/assets.ts`; `tests/unit/asset-validation.test.ts`; `tests/unit/asset-route.test.ts`.
 
@@ -96,7 +96,7 @@
   **Replace:** `PUT /api/admin/assets/[id]`; preserve `id`, `kind`, `is_public`, ownership + created timestamps; server-validate kind-safe replacement; safe generated replacement name; upload replacement first; DB `storage_path`, `mime`, `size_bytes`, `width`, `height`, `alt`, `caption`, `title` swap; remove old object only after DB update; on failed replacement upload remove new; on DB update failure remove new + keep old object + old DB `storage_path`; partial cleanup explicit; no kind/mass-assignment changes; revalidate `/`.
   **Delete:** `DELETE /api/admin/assets/[id]`; block `references.total > 0`, incl draft + published; unreferenced delete removes generated metadata + object only; partial DB/object cleanup explicit; revalidate `/`. Referenced safe delete blocked; no safe migration required.
   **Acceptance:** admin add/replace/remove; referenced safe delete blocked or safe migration offered; unreferenced delete removes object + metadata; failed upload/DB sync cleans partial; revalidate `/`; error/success; keyboard; destructive confirmation; responsive 320px; no visual public change.
-  **Verification:** unit reference + delete + replace + partial + CSRF + unknown-key + safe-response tests; Playwright upload + reject + keyboard + axe + responsive; `pnpm lint`; `pnpm typecheck`. Full `pnpm test:ui` no-change regression; **64/64 unit**; **`pnpm build`**. No actual Phase3 consumer mounted; no public visual change; no real Supabase upload/replace/delete.
+  **Verification:** unit reference + delete + replace + partial + CSRF + unknown-key + safe-response tests; Playwright upload + reject + keyboard + axe + responsive; `pnpm lint`; `pnpm typecheck`. Full `pnpm test:ui` no-change regression; **66/66 unit**; **`pnpm build`**. No actual Phase3 consumer mounted; no public visual change; no real Supabase upload/replace/delete.
   **Dependencies:** P1-05; P2-01; P2-02. **Scope:** M.
   **Files actually touched:** `src/app/api/admin/assets/[id]/route.ts`; `src/lib/admin/asset-upload.ts`; `src/components/admin/AssetUpload.tsx`; `tests/unit/asset-manage.test.ts`; `tests/unit/asset-references.test.ts`; `tests/unit/asset-route.test.ts`.
 
@@ -106,7 +106,7 @@
 - [x] Admin-only; anonymous no private; published-only public; safe name; alt; safe replace/delete; referenced + unreferenced + partial failure.
   `requireAdmin` + RLS + same-origin + server validation; P2-01 anonymous private/draft/unreferenced denial + published serving + P2-03 references + partial cleanup; no public change.
 - [x] `pnpm lint` + `pnpm typecheck` + `pnpm build`; no regressions.
-  `pnpm lint`, `pnpm typecheck`, `pnpm build`, **64/64 unit**, full `pnpm test:ui`, axe + responsive + keyboard.
+  `pnpm lint`, `pnpm typecheck`, `pnpm build`, **66/66 unit**, full `pnpm test:ui`, axe + responsive + keyboard.
 - [ ] Human review + isolated Supabase verification. *(P2-CP automated checks verified; checkpoint not fully passed.)* **Supabase CLI + Docker + real upload/replace/delete + RLS re-run unverified**; no remote/production.
 
 ## Phase 3 — Vertical slices per section
