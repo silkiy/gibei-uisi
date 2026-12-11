@@ -122,6 +122,7 @@ export function SiteHeader() {
             {navigation.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={activeSection === id ? 'location' : undefined} onClick={() => navigate(id)}>{label}</a>)}
           </nav>
           <div className="header-actions">
+            <button type="button" className="portal-link" disabled title="Portal admin sedang disiapkan">Portal Admin</button>
             <a className="button button-primary header-cta" href="#rekrutmen" onClick={() => navigate('rekrutmen')}>Open Recruitment</a>
           </div>
         </div>
