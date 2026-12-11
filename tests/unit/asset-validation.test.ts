@@ -216,6 +216,12 @@ test('generatedStoragePath restricts generated extensions per kind + rejects act
   }
 });
 
+test('generated ids + accepted UUID case are canonical lowercase', () => {
+  const mixedCaseId = '00000000-0000-0000-0000-00000000012a';
+  const randomId = '00000000-0000-0000-0000-000000000999';
+  assert.ok(generatedStoragePath('image', mixedCaseId.toUpperCase(), '.png', randomId).includes(`/${mixedCaseId}/`));
+});
+
 test('space-padded dangerous inner extensions are rejected case-insensitively', () => {
   const padding = [
     'x.exe .png', 'x.svg .png', 'x.html .png',
