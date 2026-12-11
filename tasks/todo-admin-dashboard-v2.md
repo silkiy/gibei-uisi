@@ -4,8 +4,8 @@
 **Plan:** `tasks/plan-admin-dashboard-v2.md`
 **Scope:** One admin; four sections; Supabase; draft→published; no review; preserve public markup/layout + titles + other sections.
 **Rules:** One task at a time; write failing test first where practical; acceptance + verification required; dependencies ordered; **S/M only; no task >5 files**; no implementation before plan approval; no remote DB; no secrets; no test weakened; no overwriting existing untracked work; inspect `git status` first.
-**Status:** P1-01 complete; P1-02 not started. Earlier checklist human review approved; proceeding one task at a time.
-**Existing conflicts:** untracked scaffolding says **3 admins**; approved user scope is **one admin**. Older drafts mention `review`, 3-admin, or broader sections; reconcile rather than silently canceling. `next-env.d.ts`, existing tasks, `src/lib/admin`, `supabase`, `tests/unit`, and `docs/rebuild-v2.md` are not blank slate.
+**Status:** Phase 1 implemented + repo verification run; **P1-01–P1-05 checked as verified subset**; **P1-CP not fully passed**; checklist reconciliation in progress. **P2 not started.** Latest approved spec + plan; proceeding one task at a time.
+**Existing conflicts:** latest user scope is **one admin**; older untracked + historical drafts mention `review`, 3-admin, or broader sections; reconcile rather than silently canceling. `next-env.d.ts`, existing tasks, `src/lib/admin`, `supabase`, `tests`, `.github`, `docs/rebuild-v2.md`, PRD, and older `rebuild/website-v2` work are not blank slate. No remote/production apply; no secrets.
 
 ## Phase 1 — Foundation
 
@@ -15,43 +15,62 @@
   **Verification:** relevant `node --test "tests/unit/*.test.ts"`; `pnpm typecheck`; `git diff` review; no remote.
   **Dependencies:** None. **Scope:** S.
   **Files likely touched:** `src/lib/admin/contracts.ts`; `src/lib/admin/validation.ts`; `src/lib/admin/seed.ts`; `tests/unit/admin-validation.test.ts`; `tasks/spec-admin-dashboard.md`. *(Do not edit tasks/spec unless correction approved.)*
-  **Bukti:** Node `v24.22.1`; full unit **6/6 passed**; `pnpm typecheck` **passed**; `pnpm build` **passed**; changed-files ESLint **passed**; no test weakened. Conflicts recorded in `tasks/plan-admin-dashboard-v2.md`, incl. **one admin vs existing 3**, `FORBIDDEN_INPUT_KEYS` `role`/`status` + per-action allowlist, `Public*` audit/draft removal, `.event-card` baseline check, seed verification, stale comments. Repo-wide lint blocked only by **4 unchanged `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` warnings**. `pnpm test:ui` not run: `playwright` + `@axe-core/playwright` unavailable.
-  **Corrections made:** `AdminUser` one active admin; `Public*` omit `createdAt`, `updatedAt`, `status`; `FORBIDDEN_INPUT_KEYS` add server-controlled + admin-role + camel/snake aliases; correct unit-test command in `tasks/spec-admin-dashboard.md`. `seed.ts` inspected; **not changed**; `supabase` draft inspected; **not applied**; plan not changed.
+  **Bukti:** Node `v24.22.1`; full unit at P1-01 **6/6 passed**; `pnpm typecheck` **passed**; `pnpm build` **passed**; changed-files ESLint **passed**; no test weakened. Conflicts recorded in `tasks/plan-admin-dashboard-v2.md`, incl. **one admin vs existing 3**, `FORBIDDEN_INPUT_KEYS` `role`/`status` + per-action allowlist, `Public*` audit/draft removal, `.event-card` baseline check, seed verification, stale comments. Repo-wide lint blocked only by **4 unchanged `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` warnings**. `pnpm test:ui` reached + failed on pre-existing `.event-card`; cached Playwright + axe modules are available.
+  **Corrections made:** `AdminUser` one active admin; `Public*` omit `createdAt`, `updatedAt`, `status`; `FORBIDDEN_INPUT_KEYS` add server-controlled + admin-role + camel/snake aliases; correct unit-test command in `tasks/spec-admin-dashboard.md`. `seed.ts` inspected; `supabase` draft reconciled + isolated tested; **not applied remote**.
+  **Rekonsiliasi verifikasi 2026-12-11:** currently full repo unit **23/23 passed**; `pnpm typecheck` + `pnpm build` passed; changed Phase1 + P1-01 files lint passed; protected `/admin` + four sections + login rendering + anonymous denial verified. `P1-02`–`P1-05` evidence recorded below.
 
-- [ ] **P1-02 Add verified Supabase SSR + safe env placeholders.**
+- [x] **P1-02 Add verified Supabase SSR + safe env placeholders.**
   Confirm `@supabase/ssr` latest compatible version + official Next 16 + Supabase guidance; add dependency only after separate approval; add non-secret env names; retain `NEXT_PUBLIC_SUPABASE_URL` + `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`; no `service_role`; no `.env.local`.
   **Acceptance:** dependency pinned through pnpm; `.env.example` has placeholders only; no secret printed; no runtime claim without env test; lockfile updated; `NEXT_PUBLIC_*` contains publishable key only.
   **Verification:** `pnpm install`, `pnpm typecheck`, `pnpm build`, `git diff --check`, secret scan, confirm `.env.local` untouched.
   **Dependencies:** P1-01. **Scope:** S.
   **Files likely touched:** `package.json`; `pnpm-lock.yaml`; `.env.example`.
+  **Bukti:** `@supabase/ssr@0.12.7`; registry latest check **0.12.7**; `pnpm install --frozen-lockfile`; `pnpm-lock.yaml`; official Supabase Next.js + `@supabase/ssr` source checked; `.env.example` `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` placeholders only; `NEXT_PUBLIC_*` publishable key only; no `service_role`; no `.env.local`; no secrets; typecheck + build + `git diff --check` + secret scan; `.env.local` untouched. **No runtime DB claim.**
 
-- [ ] **P1-03 Server Supabase session + `requireAdmin`.**
-  Create per-request server client using cookies; read session server-side; `requireAdmin()` checks `auth.uid()` + active one-admin `admins` membership; no client DB; no service-role; no render-only protection; safe generic denial.
+- [x] **P1-03 Server Supabase session + `requireAdmin`.**
+  Create per-request server client using cookies; read session server-side; `requireAdmin()` verifies `auth.getUser`, then checks `admins.user_id` + active one-admin membership; `auth.uid()` used inside RLS; no client DB; no service-role; no render-only protection; safe generic denial.
   **Acceptance:** anonymous + non-admin rejected; active admin accepted; session restored/refreshed per official provider pattern; secure cookies; no secrets in output; auth check can be tested; RLS still independently enforces.
-  **Verification:** unit tests with mocked `auth.getUser` + `admins`; `pnpm lint`; `pnpm typecheck`; `pnpm build`; later RLS negative.
+  **Verification:** unit tests with mocked `auth.getUser` + `admins`; changed-file lint + repo-wide `pnpm lint` (blocked by unrelated warnings); `pnpm typecheck`; `pnpm build`; later RLS negative.
   **Dependencies:** P1-02. **Scope:** M.
   **Files likely touched:** `src/lib/supabase/server.ts`; `src/lib/admin/auth.ts`; `tests/unit/admin-auth.test.ts`.
+  **Bukti:** `@supabase/ssr` official session restore/refresh `src/proxy.ts` + `getClaims`, server `getUser` for verified admin auth; `requireAdmin` `.eq('user_id', userId).eq('is_active', true).maybeSingle`, no caller-supplied identity/role/active flag; `AdminDeniedError`; login rejects + `signOut` non-admin; logout. Unit **admin-auth** anonymous + auth error + verified non-admin + admin lookup error + active admin; currently full unit **23/23**; typecheck + build; changed-file lint. RLS independently verified. Repo-wide lint blocked only by **4 unrelated `.github` warnings**. No secrets; no `service_role`.
 
-- [ ] **P1-04 Reversible one-admin schema + RLS + ordered content + safe seed.**
+- [x] **P1-04 Reversible one-admin schema + RLS + ordered content + safe seed.**
   Reconcile existing `supabase/migrations/20261205000000_admin_dashboard.sql`, not create duplicate; schema `admins`, `assets`, `divisions`, `members`, `research`, `documentation`; no `events`. One active admin; `is_admin()`; `auth.uid()`; `is_active`; FK; checks; indexes; `status`, `sort_order`, `created_at`, `updated_at`; `draft|published`; `updated_at` trigger; safe field types + limits. Public reads only `published`; admin mutations only `is_admin`; `with check`; public field safety; asset FKs; deterministic order. Reversible; seed current content labeled contoh; reproduce 8 + 4 + current research + 2 docs when accurate; no invented official content.
   **Acceptance:** apply re-run on empty isolated DB; rollback; anonymous + non-admin read private/draft denied + mutation denied; admin mutate; public reads only published; order; one active admin; no service role; no secrets; no old schema touched; no remote; no duplicate stale migration.
   **Verification:** `supabase start`; `supabase db reset`; `supabase test db`; rerun reset; RLS negative + positive tests; `pnpm typecheck`.
   **Dependencies:** P1-01; P1-03. **Scope:** M.
   **Files likely touched:** `supabase/migrations/20261205000000_admin_dashboard.sql`; `supabase/tests/admin_dashboard.sql`; `src/lib/admin/seed.ts`; `tests/unit/admin-seed.test.ts`. *(List ≤5; reconcile existing file.)*
+  **Bukti verified subset:** reversible SQL; schema + FK + checks + `sort_order` + `id` + `draft/published` + timestamps + trigger + `admins_one_active`; `is_admin` `auth.uid()` + `is_active`; public + admin policies + `with check`; revoke anonymous mutations + admins protections; safe reproducible `on conflict do nothing`; no `events`; no `review`; no `service_role`; no secrets; no remote. `tests/unit/admin-seed` + repo `supabase/tests/admin_dashboard.sql` (`plan(60)`); full repo unit **23/23**; typecheck + build. Temporary **PostgreSQL 17.11 + Supabase `auth` stubs**: apply on empty DB; apply on second empty DB; seed `8+4+3+2`; Strategy; anonymous published/draft + mutation; non-admin published/draft + mutation; admin mutation; one active admin; non-HTTPS `research.link_url`; `updated_at`; RLS. **Not verified:** `supabase start`; `supabase db reset`; `supabase test db`; reset + reset; actual `pgTAP`; Supabase storage; Supabase CLI unavailable.
 
-- [ ] **P1-05 Protected admin shell + login/logout + four nav sections.**
-  `/admin/login`; `/admin`; `/admin/divisi`; `/admin/pengurus`; `/admin/riset`; `/admin/dokumentasi`; server-side protection on every page + layout + action + route + RLS; no render-only; no public signup; no `service_role`; login/logout server actions; error/success; accessible keyboard + responsive shell; no public change; placeholders okay until vertical slices.
+- [x] **P1-05 Protected admin shell + login/logout + four nav sections.**
+  `/admin/login`; `/admin`; `/admin/divisi`; `/admin/pengurus`; `/admin/riset`; `/admin/dokumentasi`; server-side protection on every page + layout + action + route + RLS; no render-only; no public signup; no `service_role`; login/logout server actions; error/success; accessible keyboard + responsive shell; preserve public landing + no new public change; placeholders okay until vertical slices.
   **Acceptance:** anonymous + non-admin denied server-side + API + RLS; admin can login/logout; only `/admin/login` public within admin; four nav items; active state; labels + focus; 320px + wider; no secrets.
-  **Verification:** auth negative + positive tests; `pnpm lint`; `pnpm typecheck`; `pnpm build`; Playwright keyboard + a11y + responsive; verify public unchanged.
+  **Verification:** auth negative + positive tests; changed-file lint + repo-wide `pnpm lint` (blocked by unrelated warnings); `pnpm typecheck`; `pnpm build`; Playwright keyboard + a11y + responsive; verify public unchanged.
   **Dependencies:** P1-03; P1-04. **Scope:** M.
-  **Files likely touched:** `src/app/admin/layout.tsx`; `src/app/admin/page.tsx`; `src/app/admin/login/page.tsx`; `src/app/admin/login/actions.ts`; `src/app/admin/actions.ts`.
+  **Files actually used:** `src/app/admin/(protected)/layout.tsx`; `src/app/admin/(protected)/[[...section]]/page.tsx`; `src/app/admin/login/page.tsx`; `src/app/admin/login/actions.ts`; `src/components/admin/AdminShell.tsx`; `src/proxy.ts`.
+  **Bukti:** protected optional catch-all admin + login; `requireAdmin` independently in layout + page; login `signInWithPassword`, `requireAdmin`, `signOut` non-admin, no extra keys, safe errors, `revalidatePath`, redirect; logout `requireAdmin` + `signOut`; four `ADMIN_SECTIONS`, active `aria-current`, labels, keyboard focus + skip link, responsive classes, logout, error + success components on login. Build emits `/admin/[[...section]]` + `/admin/login`; runtime `/admin`, four sections + login **200**; anonymous `/admin`, `/admin/divisi`, `/admin/pengurus`, `/admin/riset`, `/admin/dokumentasi` denied; only login accessible; no `service_role`; no secrets. Full repo unit **23/23**; typecheck + build; changed-file lint. **Not verified:** actual admin + non-admin Supabase session; full Playwright keyboard/a11y/responsive because `pnpm test:ui` stops at pre-existing `.event-card`. **Conflict:** Phase1 removes disabled `Portal Admin` placeholder from `SiteHeader`, while original `no public change` / `no public admin link required` tension remains.
 
 ### Checkpoint P1-CP — Foundation
 - [ ] Relevant tests + `pnpm lint` + `pnpm typecheck` + `pnpm build`.
-- [ ] Admin protected; one active admin; no public signup; no service-role; no secrets.
-- [ ] RLS negative + positive; migration + seed on isolated DB if available.
-- [ ] Public landing no-change baseline recorded; **not claim passed unless run**.
+  Relevant **23/23 unit** + `pnpm typecheck` + `pnpm build` **passed**; changed-file lint **passed**. `pnpm lint` **failed only** on **4 pre-existing `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` warnings**, no errors; no test weakened.
+- [x] Admin protected; one active admin; no public signup; no service-role; no secrets.
+  `requireAdmin`, protected routes, `admins_one_active`, RLS, no `service_role`, `.env` untouched + secret scans + runtime anonymous + source checks. **Actual admin session not tested without isolated Supabase.**
+- [x] RLS negative + positive; migration + seed on isolated DB if available.
+  Temporary PostgreSQL + Supabase `auth` stubs; RLS anonymous + non-admin + admin; migration apply on **two empty DBs**; seed `8+4+3+2`; checks; `updated_at`; `admins_one_active`. Full **Supabase pgTAP** + reset + reset not run; Supabase CLI unavailable; no remote.
+- [x] Public landing no-change baseline recorded; **not claim passed unless run**.
+  **Recorded:** `pnpm test-ui` **attempted + failed** on pre-existing `.event-card` actual `0` expected `2`; `EventsSection` renders `<figure>`, test + component both unmodified on `origin/main`; no test weakened. Public `Home` markup/content unchanged; `SiteHeader` Phase1 **removes disabled `Portal Admin` placeholder**; `/`, `/admin` + public render checks; `git diff`. **Not claim** full public no-change `pnpm test-ui`, axe + responsive + visual checks.
 - [ ] Human review before proceeding.
+
+### Phase1 verification findings + decisions needed before P2
+1. **`.event-card` baseline mismatch** on `origin/main`: test expects `.event-card` count `2`, `EventsSection` renders `<figure>`. Recommend correct test to assert actual `<figure>` + `Image` output **without weakening coverage**, or add `event-card` class only if no-change contract requires; don’t silently change. Blocks full `pnpm test-ui`.
+2. **`Portal Admin` public change:** Phase1 removes disabled public `Portal Admin` placeholder. Choose **restore** it if strict `no public change`; or approve removal if `no public admin link required` / cleaner public header. Latest approved P1 says no render-only protection + no public admin link required, not explicitly removing placeholder; conflict needs owner decision.
+3. **Repo-wide lint:** **4 pre-existing warnings** in `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`: `crypto`, `serializedToolInput`, `toolInput`, `payload`. Changed Phase1 files clean. Fix only in separate approved chore; don’t disable rule or test.
+4. **Supabase full verification:** no Supabase CLI; temporary PostgreSQL tested core. Choose isolated local Supabase target to run `supabase db reset` + `supabase test db` + actual `requireAdmin` admin/non-admin + public/draft + RLS + rollback + `supabase db reset` rerun. No remote/production.
+5. **Phase1 scope correction:** confirm removing disabled `Portal Admin` + other teammate changes vs strict no-public-change; reconcile stale repo comments/conflicts separately; don’t restore event model or review/3-admin.
+6. **Checklist accuracy:** P1-01–P1-05 implementation `[x]`, but P1-CP not full; P1-04 `[x]` means verified subset + recorded remaining verification, not `supabase test db`. Phase1 **not** claimed fully verified.
+
+**Decision needed to enter P2:** choose handling for `.event-card`, `Portal Admin`, repo-wide lint (separate fix or carry known blocker), and Supabase verification target. P2 can proceed on isolated verified Phase1 foundation only after human checkpoint; not automatically.
 
 ## Phase 2 — Assets
 
