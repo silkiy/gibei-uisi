@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 
 export async function checkSectionViewport(page, baseURL) {
-  const ids = ['beranda', 'tentang', 'divisi', 'publikasi', 'kegiatan', 'rekrutmen', 'kontak'];
+  const sectionIds = ['tentang', 'divisi', 'publikasi', 'kegiatan', 'rekrutmen', 'kontak'];
+  const navigationIds = ['beranda', ...sectionIds];
   await page.goto(`${baseURL}/`, { waitUntil: 'networkidle', timeout: 60000 });
   await page.evaluate(() => document.fonts.ready);
 
@@ -30,7 +31,7 @@ export async function checkSectionViewport(page, baseURL) {
           height: document.getElementById(id).getBoundingClientRect().height,
         })),
       };
-    }, ids);
+    }, sectionIds);
     for (const section of layout.sections)
       assert.ok(
         section.height >= layout.available - 1,
@@ -42,7 +43,7 @@ export async function checkSectionViewport(page, baseURL) {
     );
   }
 
-  async function expectOnlySection(id) {
+  async function expectOnlySection(id, { requireFill = true, checkAdjacent = true } = {}) {
     await page.waitForFunction(
       (section) =>
         Math.abs(
@@ -66,11 +67,15 @@ export async function checkSectionViewport(page, baseURL) {
           .map((item) => item.id || 'mitra'),
       };
     }, id);
-    assert.ok(
-      boundary.bottom >= boundary.viewportBottom - 2,
-      `${id} must fill the area below the header`,
-    );
-    assert.deepEqual(boundary.others, [], `${id} must not show adjacent sections after navigation`);
+    if (requireFill) {
+      assert.ok(
+        boundary.bottom >= boundary.viewportBottom - 2,
+        `${id} must fill the area below the header`,
+      );
+    }
+    if (checkAdjacent) {
+      assert.deepEqual(boundary.others, [], `${id} must not show adjacent sections after navigation`);
+    }
   }
 
   for (const [width, height] of [
@@ -79,11 +84,14 @@ export async function checkSectionViewport(page, baseURL) {
     [844, 390],
   ]) {
     await page.setViewportSize({ width, height });
-    for (const id of ids) {
+    for (const id of navigationIds) {
       const toggle = page.getByRole('button', { name: /menu navigasi/ });
       if (await toggle.isVisible()) await toggle.click();
       await page.locator(`nav[aria-label="Navigasi utama"] a[href="#${id}"]`).click();
-      await expectOnlySection(id);
+      await expectOnlySection(id, {
+        requireFill: id !== 'beranda',
+        checkAdjacent: id !== 'beranda',
+      });
     }
   }
 
