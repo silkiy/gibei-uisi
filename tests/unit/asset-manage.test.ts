@@ -34,8 +34,11 @@ function makeManageSupabase(options: {
   references?: Record<string, string[]>;
   referenceErrorTable?: string;
   failUpdate?: boolean;
+  noOpUpdate?: boolean;
+  wrongReturnedRow?: boolean;
   failUpload?: boolean;
   failDelete?: boolean;
+  noOpDelete?: boolean;
   failRemove?: boolean;
 } = {}) {
   let asset = options.asset === undefined ? currentAsset() : options.asset;
@@ -58,6 +61,7 @@ function makeManageSupabase(options: {
               if (table === 'research' && column === 'file_asset_id') return references.researchFile ?? [];
               if (table === 'research' && column === 'cover_asset_id') return references.researchCover ?? [];
               if (table === 'documentation' && column === 'image_asset_id') return references.documentation ?? [];
+              if (table === 'documentation' && column === 'image_path') return references.documentationImagePath ?? [];
               return [];
             };
             return {
@@ -107,26 +111,61 @@ function makeManageSupabase(options: {
         },
         update(values: Record<string, unknown>) {
           calls.updates.push(values);
-          return {
-            async eq(column: string, value: unknown) {
-              assert.equal(column, 'id');
-              assert.equal(value, id);
-              if (options.failUpdate) return { error: { message: 'secret update error' } };
-              asset = { ...(asset ?? currentAsset()), ...values, updated_at: '2026-12-11T00:01:00.000Z' };
-              return { error: null };
+          const filters = new Map<string, unknown>();
+          const query = {
+            eq(column: string, value: unknown) { filters.set(column, value); return query; },
+            select(_columns: string) {
+              void _columns;
+              return {
+                async maybeSingle() {
+                  if (options.failUpdate) return { data: null, error: { message: 'secret update error' } };
+                  if (options.noOpUpdate) return { data: null, error: null };
+                  const current = asset;
+                  const matches = current &&
+                    filters.get('id') === current.id &&
+                    filters.get('kind') === current.kind &&
+                    filters.get('storage_path') === current.storage_path;
+                  if (!matches) return { data: null, error: null };
+                  asset = { ...current, ...values, updated_at: '2026-12-11T00:01:00.000Z' };
+                  return {
+                    data: {
+                      id: options.wrongReturnedRow ? otherId : current.id,
+                      kind: options.wrongReturnedRow ? 'document' : current.kind,
+                      storage_path: options.wrongReturnedRow ? 'document/wrong' : values.storage_path ?? current.storage_path,
+                    },
+                    error: null,
+                  };
+                },
+              };
             },
           };
+          return query;
         },
         delete() {
-          return {
-            async eq(column: string, value: string) {
-              assert.equal(column, 'id');
-              calls.deletes.push(value);
-              if (options.failDelete) return { error: { message: 'secret delete error' } };
-              asset = null;
-              return { error: null };
+          calls.deletes.push(id);
+          const filters = new Map<string, unknown>();
+          const query = {
+            eq(column: string, value: unknown) { filters.set(column, value); return query; },
+            select(_columns: string) {
+              void _columns;
+              return {
+                async maybeSingle() {
+                  if (options.failDelete) return { data: null, error: { message: 'secret delete error' } };
+                  if (options.noOpDelete) return { data: null, error: null };
+                  const current = asset;
+                  const matches = current &&
+                    filters.get('id') === current.id &&
+                    filters.get('kind') === current.kind &&
+                    filters.get('storage_path') === current.storage_path;
+                  if (!matches) return { data: null, error: null };
+                  const deletedId = current.id;
+                  asset = null;
+                  return { data: { id: deletedId }, error: null };
+                },
+              };
             },
           };
+          return query;
         },
       };
     },
@@ -336,4 +375,46 @@ test('safe delete blocks referenced + draft + published + storage refs; unrefere
   assert.equal(removeError.metadataRemoved, true);
   assert.equal(removeError.objectRemoved, false);
   assert.ok(!JSON.stringify(removeError).includes(oldPath));
+});
+
+test('replace checks documentation.image_path references + doc + image combination + cannot remove old on match', async () => {
+  for (const references of [
+    { documentationImagePath: [otherId] },
+    { documentationImagePath: [otherId], documentation: [otherId] },
+  ]) {
+    const { supabase, calls } = makeManageSupabase({ references });
+    const response = await handleAssetReplace(makeRequest(replaceForm()), id, makeDeps(supabase));
+    assert.equal(response.status, 409);
+    assert.equal(calls.uploads.length, 0);
+    assert.equal(calls.updates.length, 0);
+    assert.equal(calls.removes.length, 0);
+  }
+});
+
+test('replace + delete no-op + mismatched returned rows never remove old + no false success', async () => {
+  for (const option of ['noOpUpdate', 'wrongReturnedRow', 'failUpdate'] as const) {
+    const failed = makeManageSupabase({ [option]: true });
+    const response = await handleAssetReplace(makeRequest(replaceForm()), id, makeDeps(failed.supabase));
+    assert.equal(response.status, 500, option);
+    assert.ok(!failed.calls.removes.flat().includes(oldPath), option);
+    assert.equal(failed.calls.uploads.length, 1, option);
+    assert.deepEqual(failed.calls.removes, [[String(failed.calls.uploads[0].path)]], option);
+    if (option !== 'wrongReturnedRow') assert.equal(failed.getAsset()?.storage_path, oldPath, option);
+  }
+
+  const noOpDelete = makeManageSupabase({ noOpDelete: true });
+  const deleteResponse = await handleAssetDelete(new Request('http://127.0.0.1', { method: 'DELETE' }), id, makeDeps(noOpDelete.supabase));
+  assert.equal(deleteResponse.status, 500);
+  assert.equal(noOpDelete.getAsset()?.storage_path, oldPath);
+  assert.equal(noOpDelete.calls.removes.length, 0);
+});
+
+test('same-origin replace + delete rejects forwarded host spoof + scheme mismatch', async () => {
+  const { supabase, calls } = makeManageSupabase();
+  const spoofedReplace = makeRequest(replaceForm(), 'PUT', { origin: 'https://evil.example' });
+  spoofedReplace.headers.set('x-forwarded-host', 'evil.example');
+  spoofedReplace.headers.set('x-forwarded-proto', 'https');
+  assert.equal((await handleAssetReplace(spoofedReplace, id, makeDeps(supabase))).status, 403);
+  assert.equal((await handleAssetReplace(makeRequest(replaceForm(), 'PUT', { origin: 'https://127.0.0.1' }), id, makeDeps(supabase))).status, 403);
+  assert.equal(calls.uploads.length, 0);
 });
