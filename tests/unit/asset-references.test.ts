@@ -56,6 +56,7 @@ test('findAssetReferences checks all content FKs + storage aliases + safe totals
     researchFile: 1,
     researchCover: 2,
     documentation: 1,
+    documentationImagePath: 0,
     storageReferences: 1,
     total: 6,
   });
@@ -87,6 +88,7 @@ test('unreferenced asset returns zeros; query error fails closed', async () => {
     researchFile: 0,
     researchCover: 0,
     documentation: 0,
+    documentationImagePath: 0,
     storageReferences: 0,
     total: 0,
   });
