@@ -2,6 +2,7 @@ import { Icon } from '@/components/site/Icon';
 
 const publications = [
   {
+    id: 'res-1',
     category: 'Equity Snapshot',
     date: '28 Okt 2026',
     dateTime: '2026-10-28',
@@ -12,6 +13,7 @@ const publications = [
     action: 'Baca Riset',
   },
   {
+    id: 'res-2',
     category: 'Modul Pemula',
     date: '24 Okt 2026',
     dateTime: '2026-10-24',
@@ -22,6 +24,7 @@ const publications = [
     action: 'Baca Modul',
   },
   {
+    id: 'res-3',
     category: 'Metodologi',
     date: '19 Okt 2026',
     dateTime: '2026-10-19',
@@ -49,7 +52,7 @@ export function PublicationSection() {
         </p>
         <div className="publications-grid">
           {publications.map((publication) => (
-            <article className="publication-card" key={publication.title}>
+            <article className="publication-card" key={publication.id}>
               <div className="publication-meta">
                 <span className="tag">{publication.category}</span>
                 <time dateTime={publication.dateTime}>{publication.date}</time>
