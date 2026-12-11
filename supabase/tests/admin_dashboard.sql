@@ -1,6 +1,6 @@
 begin;
 
-select plan(60);
+select plan(61);
 
 -- Tables + scope
 select has_table('public', 'admins', 'admins table');
@@ -97,10 +97,14 @@ set local role authenticated;
 select set_config('request.jwt.claims', json_build_object('sub', gen_random_uuid()::text)::text, true);
 select ok(not exists(select 1 from public.divisions where id='test-draft'), 'non-admin draft denied');
 select ok(exists(select 1 from public.divisions where id='div-strategy'), 'non-admin reads published');
-select throws_ok(
+select lives_ok(
   $$update public.divisions set title='x' where id='div-strategy'$$,
-  '42501', null, 'non-admin mutation denied'
+  'non-admin mutation attempt returns without error'
 );
 reset role;
+select ok(
+  (select title = 'Strategy' from public.divisions where id='div-strategy'),
+  'non-admin mutation denied'
+);
 
 rollback;

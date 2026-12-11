@@ -312,6 +312,8 @@ commit;
 
 /* REVERSIBLE ROLLBACK (apply only in isolated test DB; never on production):
    Triggers are dropped with their tables. Dependents are dropped first.
+   `assets_public_read` on assets references members/research/documentation; drop policy first.
+   drop policy if exists assets_public_read on public.assets;
    drop table if exists public.documentation;
    drop table if exists public.research;
    drop table if exists public.members;

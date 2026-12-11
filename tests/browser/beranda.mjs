@@ -52,7 +52,8 @@ try {
   assert.equal(await page.locator('.pillar-card').count(), 3);
   assert.equal(await page.locator('.division-card').count(), 8);
   assert.equal(await page.locator('.publication-card').count(), 3);
-  assert.equal(await page.locator('.event-card').count(), 2);
+  assert.equal(await page.locator('#kegiatan figure').count(), 2);
+  assert.equal(await page.locator('#kegiatan figure img').count(), 2);
   const brokenAnchors = await page
     .locator('a[href^="#"]')
     .evaluateAll((links) =>
