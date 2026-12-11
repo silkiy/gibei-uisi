@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { handleAssetReplace, handleAssetDelete } from '../../src/lib/admin/asset-upload.ts';
+import { handleAssetReplace, handleAssetDelete, removeStorageObject } from '../../src/lib/admin/asset-upload.ts';
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 const id = '00000000-0000-0000-0000-000000000123';
@@ -181,6 +181,7 @@ function makeManageSupabase(options: {
             calls.removes.push(paths);
             return options.failRemove ? { data: null, error: { message: 'secret remove error' } } : { data: [], error: null };
           },
+          async exists() { return { data: false, error: null }; },
         };
       },
     },
@@ -387,6 +388,27 @@ test('safe delete blocks referenced + draft + published + storage refs; unrefere
   assert.equal(removeError.metadataRemoved, true);
   assert.equal(removeError.objectRemoved, false);
   assert.ok(!JSON.stringify(removeError).includes(oldPath));
+});
+
+test('removeStorageObject verifies actual absence + rejects no-op + mismatch + remove + readback errors', async () => {
+  function makeStorageSupabase(removeResult: { data: unknown; error: unknown }, existsResult: { data: boolean; error: unknown }) {
+    return {
+      storage: {
+        from() {
+          return {
+            async remove() { return removeResult; },
+            async exists() { return existsResult; },
+          };
+        },
+      },
+    } as unknown as SupabaseClient;
+  }
+  const safePath = 'image/00000000-0000-0000-0000-000000000123/00000000-0000-0000-0000-000000000999.png';
+  assert.equal(await removeStorageObject(makeStorageSupabase({ data: [], error: null }, { data: false, error: null }), safePath), true);
+  assert.equal(await removeStorageObject(makeStorageSupabase({ data: [], error: null }, { data: true, error: null }), safePath), false);
+  assert.equal(await removeStorageObject(makeStorageSupabase({ data: [], error: null }, { data: false, error: { message: 'x' } }), safePath), true); // Supabase `NoSuchKey` + `data=false`
+  assert.equal(await removeStorageObject(makeStorageSupabase({ data: null, error: { message: 'x' } }, { data: false, error: null }), safePath), false);
+  assert.equal(await removeStorageObject(makeStorageSupabase({ data: [], error: null }, { data: false, error: null }), '../x'), false);
 });
 
 test('replace checks documentation.image_path references + doc + image combination + cannot remove old on match', async () => {
