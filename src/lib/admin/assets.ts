@@ -88,15 +88,18 @@ export interface AssetReferences {
   total: number;
 }
 
-function requiredReferenceRows(value: unknown): unknown[] {
+function requiredReferenceRows(value: unknown): Array<{ id: string }> {
   if (!Array.isArray(value)) throw new Error('Reference check failed');
-  return value;
+  for (const reference of value) {
+    if (typeof reference !== 'object' || reference === null || typeof (reference as { id?: unknown }).id !== 'string') {
+      throw new Error('Reference check failed');
+    }
+  }
+  return value as Array<{ id: string }>;
 }
 
 function referenceIds(value: unknown): string[] {
-  return requiredReferenceRows(value)
-    .map((reference) => (typeof reference === 'object' && reference !== null ? (reference as { id?: unknown }).id : null))
-    .filter((referenceId): referenceId is string => typeof referenceId === 'string');
+  return requiredReferenceRows(value).map((reference) => reference.id);
 }
 
 function isReferenceToOtherAsset(value: unknown, assetId: string): boolean {
