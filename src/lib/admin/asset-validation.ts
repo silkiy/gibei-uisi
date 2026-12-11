@@ -111,6 +111,7 @@ const DANGEROUS_EXTENSIONS = new Set([
   'phtml',
   'pif',
   'pl',
+  'ppam',
   'ppsm',
   'pptm',
   'potm',
@@ -139,8 +140,17 @@ const DANGEROUS_EXTENSIONS = new Set([
   'wsf',
   'wsh',
   'xhtml',
+  'xla',
+  'xlam',
   'xll',
+  'xlm',
+  'xls',
+  'xlsb',
   'xlsm',
+  'xlsx',
+  'xlt',
+  'xltm',
+  'xltx',
   'xml',
   'xsl',
   'xslt',
@@ -210,7 +220,12 @@ function validateOriginalName(value: unknown): string {
   if (value.includes('://') || value.toLowerCase().includes('javascript:')) throw new AssetValidationError('Unsafe file name.');
   const parts = value.split('.');
   for (const dangerousExtension of parts.slice(1)) {
-    if (DANGEROUS_EXTENSIONS.has(dangerousExtension.trim().toLowerCase())) throw new AssetValidationError('Unsafe file name.');
+    const normalizedExtension = dangerousExtension
+      .replace(/[\u200b-\u200d\ufeff]/g, '')
+      .trim()
+      .replace(/\u00a0/g, '')
+      .toLowerCase();
+    if (DANGEROUS_EXTENSIONS.has(normalizedExtension)) throw new AssetValidationError('Unsafe file name.');
   }
   const baseName = (parts[0] ?? '').trim().replace(/\u00a0/g, '').toLowerCase();
   if (WINDOWS_RESERVED_NAMES.has(baseName)) throw new AssetValidationError('Unsafe file name.');
