@@ -63,6 +63,13 @@ const GENERATED_EXTENSIONS: Record<string, string> = {
   'text/plain': '.txt',
 };
 
+const GENERATED_EXTENSIONS_BY_KIND: Record<AssetKind, readonly string[]> = {
+  image: ['.jpg', '.png', '.webp'],
+  pdf: ['.pdf'],
+  slide: ['.ppt', '.pptx'],
+  document: ['.doc', '.docx', '.txt'],
+};
+
 const DANGEROUS_EXTENSIONS = new Set([
   'app',
   'apk',
@@ -88,6 +95,8 @@ const DANGEROUS_EXTENSIONS = new Set([
   'jsx',
   'ksh',
   'lnk',
+  'mht',
+  'mhtml',
   'mjs',
   'msi',
   'msp',
@@ -189,12 +198,9 @@ function validateOriginalName(value: unknown): string {
     throw new AssetValidationError('Unsafe file name.');
   }
   if (value.includes('://') || value.toLowerCase().includes('javascript:')) throw new AssetValidationError('Unsafe file name.');
-  if (/\.(svg|svgz|html?|xhtml|xml|jsx?|mjs|cjs|exe|dll|bat|cmd|ps1|sh|php|jar|class|wasm)(\.|$)/i.test(value)) {
-    throw new AssetValidationError('Unsafe file name.');
-  }
   const parts = value.split('.');
   for (const dangerousExtension of parts.slice(1)) {
-    if (DANGEROUS_EXTENSIONS.has(dangerousExtension.toLowerCase())) throw new AssetValidationError('Unsafe file name.');
+    if (DANGEROUS_EXTENSIONS.has(dangerousExtension.trim().toLowerCase())) throw new AssetValidationError('Unsafe file name.');
   }
   const baseName = (parts[0] ?? '').toLowerCase();
   if (WINDOWS_RESERVED_NAMES.has(baseName)) throw new AssetValidationError('Unsafe file name.');
@@ -307,8 +313,6 @@ export function generatedStoragePath(kind: AssetKind, assetId: string, extension
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(randomId)) {
     throw new AssetValidationError('Random id is invalid.');
   }
-  if (!/^\.[a-z0-9]{2,5}$/.test(extension) || extension === '.svg' || extension === '.html') {
-    throw new AssetValidationError('Extension is invalid.');
-  }
+  if (!GENERATED_EXTENSIONS_BY_KIND[kind].includes(extension)) throw new AssetValidationError('Extension is invalid.');
   return `${kind}/${assetId}/${randomId}${extension}`;
 }
