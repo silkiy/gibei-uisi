@@ -120,6 +120,7 @@ function makeSupabase(options: { uploadError?: boolean; insertError?: boolean } 
             calls.removes.push({ bucket, paths });
             return { data: [], error: null };
           },
+          async exists() { return { data: false, error: null }; },
         };
       },
     },
