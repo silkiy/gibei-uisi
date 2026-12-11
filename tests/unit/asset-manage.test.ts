@@ -305,6 +305,18 @@ test('same-origin checks reject cross-site replace + delete before mutation', as
   assert.equal(calls.removes.length, 0);
 });
 
+test('canonical lowercase UUID + case-insensitive returned ids + generated ids work for replace + delete', async () => {
+  const replaceUppercase = makeManageSupabase();
+  const replaceUppercaseResponse = await handleAssetReplace(makeRequest(replaceForm()), id.toUpperCase(), makeDeps(replaceUppercase.supabase));
+  assert.equal(replaceUppercaseResponse.status, 200);
+  assert.ok(replaceUppercase.calls.uploads[0].path.includes(`/${id}/`));
+  assert.ok(replaceUppercase.calls.removes.flat().includes(oldPath));
+
+  const deleteUppercase = makeManageSupabase();
+  const deleteResponse = await handleAssetDelete(new Request('http://127.0.0.1', { method: 'DELETE' }), id.toUpperCase(), makeDeps(deleteUppercase.supabase));
+  assert.equal(deleteResponse.status, 200);
+});
+
 test('partial replace upload failure removes only new generated object; DB failure removes new + keeps old + no revalidation', async () => {
   const uploadFailed = makeManageSupabase({ failUpload: true });
   const uploadResponse = await handleAssetReplace(makeRequest(replaceForm()), id, makeDeps(uploadFailed.supabase));
@@ -391,16 +403,28 @@ test('replace checks documentation.image_path references + doc + image combinati
   }
 });
 
-test('replace + delete no-op + mismatched returned rows never remove old + no false success', async () => {
-  for (const option of ['noOpUpdate', 'wrongReturnedRow', 'failUpdate'] as const) {
+test('replace + delete no-op + mismatched returned rows never remove current + no false success', async () => {
+  for (const option of ['noOpUpdate', 'failUpdate'] as const) {
     const failed = makeManageSupabase({ [option]: true });
     const response = await handleAssetReplace(makeRequest(replaceForm()), id, makeDeps(failed.supabase));
     assert.equal(response.status, 500, option);
     assert.ok(!failed.calls.removes.flat().includes(oldPath), option);
     assert.equal(failed.calls.uploads.length, 1, option);
     assert.deepEqual(failed.calls.removes, [[String(failed.calls.uploads[0].path)]], option);
-    if (option !== 'wrongReturnedRow') assert.equal(failed.getAsset()?.storage_path, oldPath, option);
+    assert.equal(failed.getAsset()?.storage_path, oldPath, option);
   }
+
+  const mismatched = makeManageSupabase({ wrongReturnedRow: true });
+  const mismatchedResponse = await handleAssetReplace(makeRequest(replaceForm()), id, makeDeps(mismatched.supabase));
+  const mismatchedBody = await mismatchedResponse.json() as { applied?: boolean; reconciliationRequired?: boolean };
+  const appliedStoragePath = mismatched.getAsset()?.storage_path;
+  assert.equal(mismatchedResponse.status, 500);
+  assert.equal(mismatchedBody.applied, true);
+  assert.equal(mismatchedBody.reconciliationRequired, true);
+  assert.ok(appliedStoragePath && appliedStoragePath !== oldPath);
+  assert.ok(!mismatched.calls.removes.flat().includes(oldPath));
+  assert.ok(!mismatched.calls.removes.flat().includes(String(appliedStoragePath)));
+  assert.equal(appliedStoragePath, mismatched.calls.uploads[0].path);
 
   const noOpDelete = makeManageSupabase({ noOpDelete: true });
   const deleteResponse = await handleAssetDelete(new Request('http://127.0.0.1', { method: 'DELETE' }), id, makeDeps(noOpDelete.supabase));
