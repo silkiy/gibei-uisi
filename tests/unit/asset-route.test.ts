@@ -43,11 +43,37 @@ function makeSupabase(options: { uploadError?: boolean; insertError?: boolean } 
     removes: [] as Array<{ bucket: string; paths: string[] }>,
     deletes: [] as Array<{ table: string; id: unknown }>,
   };
+  let storedAsset: { id: string; kind: string; storage_path: string } | null = null;
 
   const supabase = {
     from(table: string) {
+      if (table === 'members') {
+        return { select() { return { eq() { return { async then(resolve: (value: { data: []; error: null }) => void) { resolve({ data: [], error: null }); } }; } }; } };
+      }
+      if (table === 'research') {
+        return { select() { return { eq() { return { async then(resolve: (value: { data: []; error: null }) => void) { resolve({ data: [], error: null }); } }; } }; } };
+      }
+      if (table === 'documentation') {
+        return { select() { return { eq() { return { async then(resolve: (value: { data: []; error: null }) => void) { resolve({ data: [], error: null }); } }; } }; } };
+      }
       if (table !== 'assets') throw new Error(`Unexpected table ${table}`);
       return {
+        select() {
+          return {
+            eq(column: string, value: unknown) {
+              if (column === 'storage_path') {
+                return {
+                  async then(resolve: (result: { data: Array<{ id: string }>; error: null }) => void) {
+                    const data = storedAsset?.storage_path === value ? [{ id: storedAsset.id }] : [];
+                    resolve({ data, error: null });
+                  },
+                };
+              }
+              assert.equal(column, 'id');
+              return { async maybeSingle() { return { data: storedAsset?.id === value ? storedAsset : null, error: null }; } };
+            },
+          };
+        },
         insert(row: Record<string, unknown>) {
           calls.inserts.push(row);
           return {
@@ -55,6 +81,7 @@ function makeSupabase(options: { uploadError?: boolean; insertError?: boolean } 
               return {
                 async single() {
                   if (options.insertError) return { data: null, error: { message: 'secret db error' } };
+                  storedAsset = { id: String(row.id), kind: String(row.kind), storage_path: String(row.storage_path) };
                   return { data: rawInserted(row), error: null };
                 },
               };
@@ -62,13 +89,23 @@ function makeSupabase(options: { uploadError?: boolean; insertError?: boolean } 
           };
         },
         delete() {
-          return {
-            async eq(column: string, value: unknown) {
-              calls.deletes.push({ table, id: value });
-              assert.equal(column, 'id');
-              return { error: null };
+          const filters = new Map<string, unknown>();
+          const query = {
+            eq(column: string, value: unknown) { filters.set(column, value); return query; },
+            select() {
+              return {
+                async maybeSingle() {
+                  const current = storedAsset;
+                  const matches = current && filters.get('id') === current.id && filters.get('storage_path') === current.storage_path;
+                  if (!matches) return { data: null, error: null };
+                  calls.deletes.push({ table, id: current.id });
+                  storedAsset = null;
+                  return { data: { id: current.id }, error: null };
+                },
+              };
             },
           };
+          return query;
         },
       };
     },
@@ -275,16 +312,34 @@ test('CSRF cannot spoof X-Forwarded-Host/Proto + scheme + origin matching', asyn
   assert.equal(calls.uploads.length, 0);
 });
 
-test('partial DB insert failure removes generated object + only generated metadata; no revalidation success', async () => {
+test('applied create + revalidation failure returns partial + does not roll back verified applied asset', async () => {
+  const { supabase, calls } = makeSupabase();
+  const revalidatedDeps = deps(supabase);
+  revalidatedDeps.revalidatePath = () => { throw new Error('secret revalidation error'); };
+  const response = await handleAssetUpload(makeRequest(formData()), revalidatedDeps);
+  const body = await response.json() as { applied?: boolean; revalidated?: boolean; asset?: { id?: string }; error?: string };
+  assert.equal(response.status, 500);
+  assert.equal(body.applied, true);
+  assert.equal(body.revalidated, false);
+  assert.equal(typeof body.asset?.id, 'string');
+  assert.equal(calls.inserts.length, 1);
+  assert.equal(calls.removes.length, 0); // revalidation after verified applied sync isn't unverified rollback.
+  assert.ok(!JSON.stringify(body).includes('secret revalidation error'));
+  assert.ok(!JSON.stringify(body).includes(String(calls.uploads[0].path)));
+});
+
+test('partial DB insert failure removes generated object + verified generated metadata; no revalidation success', async () => {
   const { supabase, calls } = makeSupabase({ insertError: true });
   const revalidated: string[] = [];
   const response = await handleAssetUpload(makeRequest(formData()), deps(supabase, { revalidated }));
+  const body = await response.json() as { error?: string; metadataRemoved?: boolean; objectRemoved?: boolean; reconciliationRequired?: boolean };
   assert.equal(response.status, 500);
   assert.equal(calls.uploads.length, 1);
   assert.equal(calls.removes[0].paths[0], calls.uploads[0].path);
-  assert.equal(calls.deletes[0].id, calls.inserts[0].id);
+  assert.equal(body.metadataRemoved, true);
+  assert.equal(body.objectRemoved, true);
+  assert.equal(body.reconciliationRequired, false);
   assert.deepEqual(revalidated, []);
-  const body = await response.json() as { error?: string };
   assert.ok(!JSON.stringify(body).includes('secret db error'));
   assert.ok(!JSON.stringify(body).includes(String(calls.uploads[0].path)));
 });
