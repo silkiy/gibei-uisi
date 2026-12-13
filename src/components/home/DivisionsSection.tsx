@@ -1,7 +1,13 @@
 import { Icon, type IconName } from '@/components/site/Icon';
 import { Section, SectionHeading } from '@/components/site/Section';
 
-const divisions: { id: string; icon: IconName; title: string; description: string }[] = [
+const divisions: {
+  id: string;
+  icon: IconName;
+  title: string;
+  description: string;
+  highlight?: boolean;
+}[] = [
   {
     id: 'div-secretary',
     icon: 'pen',
@@ -20,6 +26,7 @@ const divisions: { id: string; icon: IconName; title: string; description: strin
     id: 'div-strategy',
     icon: 'trend',
     title: 'Strategy',
+    highlight: true,
     description:
       'Penyusunan kurikulum kelas investasi terpadu, watchlist berkala, dan simulasi strategi portofolio.',
   },
@@ -72,7 +79,7 @@ export function DivisionsSection() {
       <div className="divisions-grid">
         {divisions.map((division) => (
           <article
-            className={`division-card${division.title === 'Strategy' ? ' division-highlight' : ''}`}
+            className={`division-card${division.highlight ? ' division-highlight' : ''}`}
             key={division.id}
           >
             <span className="icon-box icon-box-subtle">
