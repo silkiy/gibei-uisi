@@ -1,0 +1,247 @@
+{
+  "duplicates": [
+    {
+      "firstFile": {
+        "end": 122,
+        "endLoc": {
+          "column": 36,
+          "line": 122,
+          "position": 4170
+        },
+        "name": "lib\\admin\\asset-upload.ts",
+        "start": 112,
+        "startLoc": {
+          "column": 2,
+          "line": 112,
+          "position": 3640
+        }
+      },
+      "format": "typescript",
+      "fragment": "  const contentLength = checkContentLength(request);\n  if (contentLength === 'too-large') return jsonError(413, 'File exceeds the size limit.');\n  if (contentLength === 'invalid') return jsonError(400, 'Invalid request body.');\n\n  const contentType = request.headers.get('content-type') ?? '';\n  if (!contentType.toLowerCase().startsWith('multipart/form-data')) return jsonError(400, 'Invalid request body.');\n\n  let formData: FormData;\n  try {\n    formData = await request.formData();\n    assertOnlyFormDataKeys(formData, ASSET_UPLOAD_FORM_KEYS);",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 11,
+      "secondFile": {
+        "end": 248,
+        "endLoc": {
+          "column": 36,
+          "line": 248,
+          "position": 8905
+        },
+        "name": "lib\\admin\\asset-upload.ts",
+        "start": 239,
+        "startLoc": {
+          "column": 2,
+          "line": 239,
+          "position": 8377
+        }
+      },
+      "tokens": 92
+    },
+    {
+      "firstFile": {
+        "end": 154,
+        "endLoc": {
+          "column": 48,
+          "line": 154,
+          "position": 5462
+        },
+        "name": "lib\\admin\\asset-upload.ts",
+        "start": 137,
+        "startLoc": {
+          "column": 41,
+          "line": 137,
+          "position": 4763
+        }
+      },
+      "format": "typescript",
+      "fragment": "    if (file.size > MAX_ASSET_SIZE_BYTES[kind]) return jsonError(413, 'File exceeds the size limit.');\n    metadata = validateAssetMetadata({\n      alt: formData.get('alt') ?? '',\n      caption: formData.get('caption') ?? null,\n      title: formData.get('title') ?? null,\n    });\n  } catch (error) {\n    if (isAssetValidationError(error)) return jsonError(validationStatus(error), error.message);\n    return jsonError(400, 'Invalid request body.');\n  }\n\n  let content;\n  let bytes: Uint8Array;\n  try {\n    const arrayBuffer = await file.arrayBuffer();\n    bytes = new Uint8Array(arrayBuffer);\n    if (bytes.byteLength === 0) throw new AssetValidationError('File is empty.');\n    if (bytes.byteLength > MAX_ASSET_SIZE_BYTES[kind]) return jsonError(413, 'File exceeds the size limit.');",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 18,
+      "secondFile": {
+        "end": 291,
+        "endLoc": {
+          "column": 48,
+          "line": 291,
+          "position": 10806
+        },
+        "name": "lib\\admin\\asset-upload.ts",
+        "start": 274,
+        "startLoc": {
+          "column": 54,
+          "line": 274,
+          "position": 10107
+        }
+      },
+      "tokens": 138
+    },
+    {
+      "firstFile": {
+        "end": 164,
+        "endLoc": {
+          "column": 3,
+          "line": 164,
+          "position": 5830
+        },
+        "name": "lib\\admin\\asset-upload.ts",
+        "start": 156,
+        "startLoc": {
+          "column": 6,
+          "line": 156,
+          "position": 5569
+        }
+      },
+      "format": "typescript",
+      "fragment": "      kind,\n      originalName: file.name,\n      declaredMime: file.type,\n      bytes,\n    });\n  } catch (error) {\n    if (isAssetValidationError(error)) return jsonError(validationStatus(error), error.message);\n    return jsonError(400, 'Invalid file.');\n  }",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 9,
+      "secondFile": {
+        "end": 301,
+        "endLoc": {
+          "column": 3,
+          "line": 301,
+          "position": 11206
+        },
+        "name": "lib\\admin\\asset-upload.ts",
+        "start": 293,
+        "startLoc": {
+          "column": 25,
+          "line": 293,
+          "position": 10945
+        }
+      },
+      "tokens": 54
+    },
+    {
+      "firstFile": {
+        "end": 237,
+        "endLoc": {
+          "column": 79,
+          "line": 237,
+          "position": 8371
+        },
+        "name": "lib\\admin\\asset-upload.ts",
+        "start": 224,
+        "startLoc": {
+          "column": 40,
+          "line": 224,
+          "position": 7895
+        }
+      },
+      "format": "typescript",
+      "fragment": "export async function handleAssetReplace(\n  request: Request,\n  assetId: string,\n  deps: AssetUploadRouteDependencies,\n): Promise<Response> {\n  if (!isSameOrigin(request)) return jsonError(403, 'Invalid request origin.');\n  let supabase: SupabaseClient;\n  try {\n    supabase = await deps.createSupabaseServerClient();\n    await deps.requireAdmin(supabase);\n  } catch {\n    return jsonError(403, 'Admin access denied.');\n  }\n  if (!hasValidAssetId(assetId)) return jsonError(400, 'Asset id is invalid.');",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 14,
+      "secondFile": {
+        "end": 371,
+        "endLoc": {
+          "column": 79,
+          "line": 371,
+          "position": 13698
+        },
+        "name": "lib\\admin\\asset-upload.ts",
+        "start": 358,
+        "startLoc": {
+          "column": 39,
+          "line": 358,
+          "position": 13222
+        }
+      },
+      "tokens": 88
+    },
+    {
+      "firstFile": {
+        "end": 260,
+        "endLoc": {
+          "column": 6,
+          "line": 260,
+          "position": 9406
+        },
+        "name": "lib\\admin\\asset-upload.ts",
+        "start": 255,
+        "startLoc": {
+          "column": 16,
+          "line": 255,
+          "position": 9129
+        }
+      },
+      "format": "typescript",
+      "fragment": "  let references;\n  try {\n    const currentResult = await supabase.from('assets').select(ASSET_SELECT).eq('id', assetId).maybeSingle();\n    if (currentResult.error) throw new Error('Asset read failed');\n    currentAsset = currentResult.data ? parseAsset(currentResult.data) : null;\n    if (!currentAsset) return jsonError(404, 'Asset not found.');",
+      "isNew": false,
+      "kind": "exact",
+      "lines": 6,
+      "secondFile": {
+        "end": 378,
+        "endLoc": {
+          "column": 3,
+          "line": 378,
+          "position": 13994
+        },
+        "name": "lib\\admin\\asset-upload.ts",
+        "start": 373,
+        "startLoc": {
+          "column": 18,
+          "line": 373,
+          "position": 13720
+        }
+      },
+      "tokens": 58
+    }
+  ],
+  "statistics": {
+    "detectionDate": "2026-12-13T10:48:34.812Z",
+    "formats": {
+      "css": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 220,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 1,
+        "tokens": 6525
+      },
+      "tsx": {
+        "clones": 0,
+        "duplicatedLines": 0,
+        "duplicatedTokens": 0,
+        "lines": 1366,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 0.0,
+        "percentageTokens": 0.0,
+        "sources": 22,
+        "tokens": 7156
+      },
+      "typescript": {
+        "clones": 5,
+        "duplicatedLines": 58,
+        "duplicatedTokens": 430,
+        "lines": 1584,
+        "newClones": 0,
+        "newDuplicatedLines": 0,
+        "percentage": 3.6616161616161618,
+        "percentageTokens": 3.8945747667783714,
+        "sources": 18,
+        "tokens": 11041
+      }
+    },
+    "total": {
+      "clones": 5,
+      "duplicatedLines": 58,
+      "duplicatedTokens": 430,
+      "lines": 3170,
+      "newClones": 0,
+      "newDuplicatedLines": 0,
+      "percentage": 1.829652996845426,
+      "percentageTokens": 1.7393414772267617,
+      "sources": 41,
+      "tokens": 24722
+    }
+  }
+}
