@@ -56,8 +56,8 @@ Baseline attempts that could not be measured:
 
 | # | Code smell | Bukti aktual | Teknik refactoring | Sprint 2 status |
 |---|---|---|---|---|
-| 1 | **Long Method** | `SiteHeader` first `useEffect`, original lines 24–73; `updateActiveSection` has scroll-spy + header + scheduling | **Extract Method**; then **Extract Hook**: `useScrollSpy`, `useHeaderOffset`, `scheduleUpdate`, `isAtPageBottom` | **Partially addressed:** `isAtPageBottom` extracted; method/component not fully shortened; rest pending. Actual Lizard re-measure: no complexity reduction; rest pending |
-| 2 | **Large Class / Large Component** | `SiteHeader` combines scroll-spy, header offset, responsive menu, dismissal, navigation, rendering | **Extract Class**; React **Extract Hook + Component**: `MainNavigation`, `MenuToggle`, `useScrollSpy`, `useHeaderOffset`, `useMenuDismissal`, `useResponsiveMenu` | **Pending**; preserve markup + keyboard + responsive + public output |
+| 1 | **Long Method** | `SiteHeader` first `useEffect`, original lines 24–73; `updateActiveSection` has scroll-spy + header + scheduling | **Extract Method**; then **Extract Hook**: `useScrollSpy`, `useHeaderOffset`, `scheduleUpdate`, `isAtPageBottom` | **Partially addressed:** effect now lives in `useActiveSection`; `updateActiveSection` itself is still 20 NLOC / CCN 8, so the method body is not yet decomposed |
+| 2 | **Large Class / Large Component** | `SiteHeader` combines scroll-spy, header offset, responsive menu, dismissal, navigation, rendering | **Extract Class**; React **Extract Hook + Component**: `MainNavigation`, `MenuToggle`, `useScrollSpy`, `useHeaderOffset`, `useMenuDismissal`, `useResponsiveMenu` | **Addressed:** `MainNavigation` + `MenuToggle` (`b54d5f6`), `useMenuDismissal` (`40b2c03`), `useActiveSection` (`dddc2c7`); SiteHeader component CCN 5→1, length 117→38, file NLOC 127→37; full browser suite passed |
 | 3 | **Duplicate Code** | `DivisionsSection`, `MembersSection`, `PublicationSection`, `EventsSection` repeat `<section>`, `.container`, `.section-heading`, title/eyebrow shell | **Extract Method** → **Extract Component**: `Section`, `SectionHeading` / `SectionShell` | **Addressed (shell + heading):** `Section` + `SectionHeading` extracted in commit `1727ebc`; markup, titles, layout preserved; `jscpd` numeric total unchanged because its remaining clones are elsewhere |
 | 4 | **Magic Number** | `SiteHeader` `scrollPaddingTop + 2`, `scrollHeight - 2`, `min-width: 1200px`, `'beranda'`; `2` replaced in scroll checks | **Replace Magic Number with Constant**: `BOTTOM_SCROLL_TOLERANCE_PX`, `SCROLL_PADDING_TOLERANCE_PX`, `DESKTOP_NAV_MIN_WIDTH_PX`, `INITIAL_ACTIVE_SECTION_ID`; shared CSS breakpoint | **Addressed in TypeScript:** all four `SiteHeader` values named (`bbf0fce`); the `1200px` literal in `globals.css` and a shared CSS breakpoint remain pending |
 | 5 | **Poor Naming + Primitive Obsession** | `current`, `frame`, `open`, `navigate`, `disposed`; `navigation` tuple `[id,label]`, `id`, `label` accessed positionally | **Rename** + **Introduce Parameter Object**: `currentSectionId`, `animationFrameId`, `isNavigationOpen`, `navigateToSection`, `isDisposed`, `NavigationItem` | **Addressed:** renames + `NavigationItem` in `0565dae`; no rendered output change |
@@ -113,7 +113,9 @@ node --test "tests/unit/*.test.ts"
 
 **Other repo baseline:** Phase1 PR #75 merged; its 17 per-file commits + merge `e87ac05`. This Sprint2 branch doesn’t repeat Phase1 work.
 
-### Continuation commits (local branch `refactor/sprint2-cleanup`, not pushed)
+### Continuation commits
+
+`refactor/sprint2-cleanup` was merged in PR #83. The SiteHeader slice continues on local branch `refactor/siteheader-hooks`.
 
 | Commit | Change | Verification |
 |---|---|---|
@@ -121,8 +123,11 @@ node --test "tests/unit/*.test.ts"
 | `0565dae` `refactor: rename SiteHeader state and navigation items` | `isNavigationOpen`, `animationFrameId`, `isDisposed`, `currentSectionId`, `navigateToSection`, `NavigationItem` | scoped ESLint, typecheck, unit tests |
 | `1727ebc` `refactor: extract shared section shell and heading` | New `src/components/site/Section.tsx`; used by Divisi, Pengurus, Publikasi, Kegiatan | scoped ESLint, typecheck, `pnpm build`, unit tests |
 | `16591b3` `refactor: use division highlight field` | `division.highlight` replaces `division.title === 'Strategy'` | scoped ESLint, unit tests |
+| `b54d5f6` `refactor: extract header navigation components` | `HeaderNavigation.tsx` (`MainNavigation`, `MenuToggle`) + `navigation.ts` | scoped ESLint, typecheck, unit tests |
+| `40b2c03` `refactor: extract menu dismissal hook` | `use-menu-dismissal.ts` | scoped ESLint, typecheck, unit tests |
+| `dddc2c7` `refactor: extract active section hook` | `use-active-section.ts`; `SiteHeader` now only composes hooks + components | scoped ESLint, typecheck, unit tests, `pnpm build`, full browser suite |
 
-These are local commits only; no GitHub commit/PR link exists until the branch is pushed and a PR is opened.
+The `refactor/siteheader-hooks` commits are local only; no GitHub commit/PR link exists until the branch is pushed and a PR is opened.
 
 ### Re-measure vs baseline
 
@@ -271,6 +276,30 @@ Run on 2026-12-13 on local branch `refactor/sprint2-cleanup`. **Before:** `main 
 
 **Honest interpretation:** the structural refactorings are committed, but Lizard/jscpd show **no numeric improvement**. The new `Section.tsx` adds NLOC/functions, and the remaining jscpd clones are pre-existing outside the extracted shell. Duplicate Code #3 is addressed by inspection (one shared shell), not proven by jscpd totals. Unit suite **54/54 passed** after; no test file was changed on this branch. Scoped ESLint passed on every changed file. `pnpm build` passed. `pnpm typecheck` passed when run alone; one parallel typecheck/build run raced over `.next/types` and is a tooling race, not a code failure.
 
+### SiteHeader extraction re-measure (506c87d → dddc2c7)
+
+Run on 2026-12-13 on `refactor/siteheader-hooks`. **Before:** `main @ 506c87d` (PR #83 merged) in a detached worktree. **After:** `dddc2c7`. Same `src` scope; Lizard `1.26.1`; jscpd `5.4.3`; same formats/options. Raw outputs: [Lizard before](sprint2-evidence/lizard-siteheader-before.txt), [Lizard after](sprint2-evidence/lizard-siteheader-after.txt), [jscpd before](sprint2-evidence/jscpd-siteheader-before.json), [jscpd after](sprint2-evidence/jscpd-siteheader-after.json), [browser after](sprint2-evidence/browser-siteheader-after.txt).
+
+| Metric | Before | After | Change |
+|---|---:|---:|---:|
+| Lizard total NLOC | 2357 | 2424 | **+67** |
+| Lizard functions | 145 | 149 | +4 |
+| Lizard Avg.NLOC | 11.9 | 11.9 | 0 |
+| Lizard AvgCCN | 3.9 | 3.8 | -0.1 |
+| Lizard warnings | 5 | 5 | 0; pre-existing admin asset functions |
+| `SiteHeader.tsx` NLOC | 127 | **37** | **-90** |
+| `SiteHeader.tsx` functions | 17 | **4** | **-13** |
+| `SiteHeader` component CCN | 5 | **1** | **-4** |
+| `SiteHeader` component `length` | 117 | **38** | **-79** |
+| `SiteHeader` component NLOC | 27 | 25 | -2 |
+| jscpd clones | 5 | 5 | 0 |
+| jscpd duplicated lines | 58 | 58 | 0 |
+| jscpd duplicated tokens | 430 | 430 | 0 |
+| jscpd duplicated lines % | 1.88% | 1.83% | -0.05; denominator grew |
+| jscpd sources | 37 | 41 | +4 new modules |
+
+**Honest interpretation:** Large Component is measurably addressed at the component level (`SiteHeader` CCN 5→1, length 117→38, file NLOC 127→37). Total `src` NLOC rose by 67 because the logic moved into four new modules with props/interfaces; total AvgCCN changed by -0.1 and jscpd totals are flat, so this is **not** a total-complexity or duplication reduction claim. The extracted `updateActiveSection` keeps its original CCN 8 / 20 NLOC, so Long Method is only relocated, not decomposed. Full browser suite passed at `dddc2c7` on Node 24.22.1.
+
 ### Kendala + rencana sisa sprint
 
 **Blocked / not verified**
@@ -278,19 +307,19 @@ Run on 2026-12-13 on local branch `refactor/sprint2-cleanup`. **Before:** `main 
 1. `pnpm test:ui` was blocked earlier; it now **passes** on the current branch. Playwright + `@axe-core/playwright` were installed ephemerally under a temp directory (no repo dependency or lockfile change) and the suite ran against `pnpm start` on Node 24.22.1. A browser run on the pre-refactor baseline was not executed, so “before” browser evidence remains absent.
 2. `jscpd`, `Lizard` were run ephemerally before + after on `src`; no project dependency added. Results show **no numeric duplicate/complexity reduction**; see supplemental + continuation re-measure. Originally, project commands were unavailable; no tool output was fabricated. **Prettier + coverage** not installed/run. Adding permanent tooling requires permission + separate baseline.
 3. Node version: unit 54/54, `pnpm typecheck`, `pnpm build`, and the full browser suite were re-run on required Node `v24.22.1` from `.tools/node-v24.22.1` and passed. Earlier `v26.15.0` / `v25.1.0` runs are historical.
-4. **`.event-card` test baseline conflict:** `tests/browser/beranda.mjs` expects `.event-card == 2`, component renders two `<figure>`. Don’t weaken test; separately decide test correction vs component contract, no feature in refactoring.
+4. **`.event-card` test baseline conflict:** resolved in main; the test now checks `#kegiatan figure == 2`, matching the component, and the full browser suite passes. No test was weakened.
 5. No Supabase isolated DB / Supabase CLI / Docker verification in Sprint 2. No remote/production DB; no migration reset. Phase1 Supabase runtime + RLS checks remain pending. No secrets.
 6. Member names are now filled in, but per-member PR split, formatter, and complexity thresholds still need a team decision.
 7. **Current repo-wide `pnpm lint` is not green in this environment:** generated `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` has four `@typescript-eslint/no-unused-vars` warnings (`crypto`, `serializedToolInput`, `toolInput`, `payload`); `--max-warnings 0` fails. The file is **ignored generated runtime tooling**, not repository source + nothing in `.github` was changed; no fix was made. Scoped `pnpm exec eslint src/components/site/SiteHeader.tsx src/components/site/is-at-page-bottom.ts tests/unit/is-at-page-bottom.test.ts --max-warnings 0` **passed**. Full `pnpm exec eslint . --max-warnings 0 --ignore-pattern '.github/modernize/.runtime/**'` **passed** when generated runtime is excluded. The plain `pnpm lint` passed evidence above belongs to the Sprint 2 slice + clean generated-runtime conditions, not this currently failing repo-wide check.
 
 **Remaining sprint**
 
-- Finish **Long Method + Large Component** `SiteHeader` with `useScrollSpy`, `useHeaderOffset`, `useMenuDismissal`, `useResponsiveMenu`, `MainNavigation`; preserve DOM + public behavior + keyboard + responsive + cleanup. Still pending because browser/runtime verification is blocked.
-- **Duplicate Code** shell + heading done in `1727ebc`; browser no-change proof still pending.
+- **Large Component** done: `MainNavigation`, `MenuToggle`, `useMenuDismissal`, `useActiveSection`; SiteHeader browser-verified. Optional: decompose `updateActiveSection` (CCN 8) further.
+- **Duplicate Code** shell + heading done in `1727ebc`; browser no-change proof passed in the later suite.
 - **Poor Naming + `NavigationItem`** done in `0565dae`; peer review remains.
-- **Magic Number** TypeScript side done in `bbf0fce`; shared CSS breakpoint (`1200px` in `globals.css`) still pending.
+- **Magic Number** TypeScript side done in `bbf0fce`; shared CSS breakpoint (`1200px` in `globals.css`) still pending team decision.
 - Optional `DivisionsSection.highlight` done in `16591b3`.
-- Continuation Lizard/jscpd re-measure done; still run full `pnpm test:ui`, repo-wide `pnpm lint` in a clean environment, `pnpm typecheck`, `pnpm build`, full unit + no-change + no-draft-leak + secrets + `git diff`.
-- Push `refactor/sprint2-cleanup` and open a PR; fill **PR link**, owner names, **test output BEFORE + AFTER**, kendala + sisa sprint; final code review + scope audit; human approval. No merge/push performed.
+- Browser suite passed at `dddc2c7`; rerun it after any further source change. Repo-wide `pnpm lint` still fails only on generated runtime in this environment.
+- Push `refactor/siteheader-hooks` to `silkiy/gibei-uisi` and open a PR; fill **PR link**, owner names, kendala + sisa sprint; final code review + scope audit; human approval. No push/merge performed yet.
 
 **Not touched intentionally:** public layout / titles / content / other sections / features; `renderSeed`, P2 assets, P3 section CRUD; `next-env.d.ts`; `.env`, `.env.local`, `.env.example`; old conflicting docs (`docs/rebuild-v2.md`, old PRD / plans, `tasks/*`); remote DB / production; no test data or logs changed.
