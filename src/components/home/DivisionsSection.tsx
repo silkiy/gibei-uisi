@@ -1,4 +1,5 @@
 import { Icon, type IconName } from '@/components/site/Icon';
+import { Section, SectionHeading } from '@/components/site/Section';
 
 const divisions: { id: string; icon: IconName; title: string; description: string }[] = [
   {
@@ -61,36 +62,27 @@ const divisions: { id: string; icon: IconName; title: string; description: strin
 
 export function DivisionsSection() {
   return (
-    <section
-      className="section section-tinted"
-      id="divisi"
-      aria-labelledby="divisions-title"
-      tabIndex={-1}
-    >
-      <div className="container">
-        <div className="section-heading">
-          <p className="eyebrow">Struktur Penggerak</p>
-          <h2 id="divisions-title">Divisi</h2>
-          <p>
-            Setiap divisi saling berkolaborasi menjaga kualitas edukasi, manajemen profesional,
-            serta jangkauan publik organisasi.
-          </p>
-        </div>
-        <div className="divisions-grid">
-          {divisions.map((division) => (
-            <article
-              className={`division-card${division.title === 'Strategy' ? ' division-highlight' : ''}`}
-              key={division.id}
-            >
-              <span className="icon-box icon-box-subtle">
-                <Icon name={division.icon} />
-              </span>
-              <h3>{division.title}</h3>
-              <p>{division.description}</p>
-            </article>
-          ))}
-        </div>
+    <Section className="section section-tinted" id="divisi" labelledBy="divisions-title">
+      <SectionHeading
+        eyebrow="Struktur Penggerak"
+        title="Divisi"
+        titleId="divisions-title"
+        description="Setiap divisi saling berkolaborasi menjaga kualitas edukasi, manajemen profesional, serta jangkauan publik organisasi."
+      />
+      <div className="divisions-grid">
+        {divisions.map((division) => (
+          <article
+            className={`division-card${division.title === 'Strategy' ? ' division-highlight' : ''}`}
+            key={division.id}
+          >
+            <span className="icon-box icon-box-subtle">
+              <Icon name={division.icon} />
+            </span>
+            <h3>{division.title}</h3>
+            <p>{division.description}</p>
+          </article>
+        ))}
       </div>
-    </section>
+    </Section>
   );
 }
