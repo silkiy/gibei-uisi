@@ -1,6 +1,20 @@
 import { useEffect, useState, type RefObject } from 'react';
+import { resolveActiveSectionId } from './active-section';
 import { isAtPageBottom, SCROLL_PADDING_TOLERANCE_PX } from './is-at-page-bottom';
 import { INITIAL_ACTIVE_SECTION_ID, navigation } from './navigation';
+
+/** Anchor scrolling can round fractional section positions by a CSS pixel. */
+function readActivationLine(scrollPaddingTop: string): number {
+  return parseFloat(scrollPaddingTop) + SCROLL_PADDING_TOLERANCE_PX;
+}
+
+/** Mirror the header height into `--header-offset` only when it changed. */
+function syncHeaderOffset(header: HTMLElement | null, root: HTMLElement): void {
+  const headerHeight = header?.getBoundingClientRect().height;
+  if (headerHeight && root.style.getPropertyValue('--header-offset') !== `${headerHeight}px`) {
+    root.style.setProperty('--header-offset', `${headerHeight}px`);
+  }
+}
 
 export function useActiveSection(headerRef: RefObject<HTMLElement | null>): string {
   const [activeSectionId, setActiveSectionId] = useState(INITIAL_ACTIVE_SECTION_ID);
@@ -17,25 +31,20 @@ export function useActiveSection(headerRef: RefObject<HTMLElement | null>): stri
 
     const updateActiveSection = () => {
       animationFrameId = null;
-      const headerHeight = headerRef.current?.getBoundingClientRect().height;
-      if (headerHeight && root.style.getPropertyValue('--header-offset') !== `${headerHeight}px`) {
-        root.style.setProperty('--header-offset', `${headerHeight}px`);
-      }
-      // Anchor scrolling can round fractional section positions by a CSS pixel.
-      const activationLine =
-        parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + SCROLL_PADDING_TOLERANCE_PX;
-      let currentSectionId = INITIAL_ACTIVE_SECTION_ID;
-      for (const section of sections) {
-        if (section.getBoundingClientRect().top <= activationLine) currentSectionId = section.id;
-      }
-      // The last section may not reach the header when the viewport is tall.
-      if (
-        window.scrollY > 0 &&
-        isAtPageBottom(window.scrollY, window.innerHeight, document.documentElement.scrollHeight)
-      ) {
-        currentSectionId = sections.at(-1)?.id ?? currentSectionId;
-      }
-      setActiveSectionId(currentSectionId);
+      syncHeaderOffset(headerRef.current, root);
+      const positions = sections.map((section) => ({
+        id: section.id,
+        top: section.getBoundingClientRect().top,
+      }));
+      setActiveSectionId(
+        resolveActiveSectionId(
+          positions,
+          readActivationLine(getComputedStyle(root).scrollPaddingTop),
+          INITIAL_ACTIVE_SECTION_ID,
+          window.scrollY > 0 &&
+            isAtPageBottom(window.scrollY, window.innerHeight, root.scrollHeight),
+        ),
+      );
     };
     const scheduleUpdate = () => {
       if (!isDisposed && animationFrameId === null) {

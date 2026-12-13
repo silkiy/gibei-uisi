@@ -1,0 +1,122 @@
+﻿
+> gibei-uisi@0.1.0 test:ui D:\project\gibei-uisi
+> node tests/browser/beranda.mjs
+
+{
+  "layouts": [
+    {
+      "width": 320,
+      "scrollWidth": 320,
+      "menuVisible": true,
+      "height": 740
+    },
+    {
+      "width": 375,
+      "scrollWidth": 375,
+      "menuVisible": true,
+      "height": 812
+    },
+    {
+      "width": 390,
+      "scrollWidth": 390,
+      "menuVisible": true,
+      "height": 844
+    },
+    {
+      "width": 430,
+      "scrollWidth": 430,
+      "menuVisible": true,
+      "height": 932
+    },
+    {
+      "width": 640,
+      "scrollWidth": 640,
+      "menuVisible": true,
+      "height": 900
+    },
+    {
+      "width": 768,
+      "scrollWidth": 768,
+      "menuVisible": true,
+      "height": 1024
+    },
+    {
+      "width": 820,
+      "scrollWidth": 820,
+      "menuVisible": true,
+      "height": 1180
+    },
+    {
+      "width": 1024,
+      "scrollWidth": 1024,
+      "menuVisible": true,
+      "height": 768
+    },
+    {
+      "width": 1200,
+      "scrollWidth": 1200,
+      "menuVisible": false,
+      "height": 900
+    },
+    {
+      "width": 1280,
+      "scrollWidth": 1280,
+      "menuVisible": false,
+      "height": 800
+    },
+    {
+      "width": 1440,
+      "scrollWidth": 1440,
+      "menuVisible": false,
+      "height": 1000
+    },
+    {
+      "width": 1920,
+      "scrollWidth": 1920,
+      "menuVisible": false,
+      "height": 1080
+    },
+    {
+      "width": 2560,
+      "scrollWidth": 2560,
+      "menuVisible": false,
+      "height": 1440
+    },
+    {
+      "width": 844,
+      "scrollWidth": 844,
+      "menuVisible": true,
+      "height": 390
+    }
+  ],
+  "interactions": [
+    "Enter/Tab/Escape and focus return",
+    "Section link closes menu, focuses target, and clears sticky header",
+    "Outside click closes menu",
+    "Desktop/mobile resize resets menu",
+    "Logo navigation and Tab leaving header close menu",
+    "Landscape menu scrolls within viewport and CTA remains keyboard reachable",
+    "200% zoom reflow emulation (1280 physical pixels / 640 CSS pixels) and menu",
+    "Reduced motion disables smooth scrolling",
+    "Keyboard skip link reaches main content",
+    "Active navigation: direct hash, click, manual scroll, Back, reload, all sections and mobile",
+    "Contact section: desktop/mobile links, active state, no fake links or contact form",
+    "Viewport sections: minimum available screen height, precise anchors, no adjacent section, responsive header offset",
+    "Original Hero has no image and both CTAs work by keyboard at 375px",
+    "Original Hero has no image and both CTAs work by keyboard at 640px",
+    "Original Hero has no image and both CTAs work by keyboard at 1440px"
+  ],
+  "accessibility": [
+    {
+      "width": 375,
+      "violations": []
+    },
+    {
+      "width": 1440,
+      "violations": []
+    }
+  ],
+  "errors": [],
+  "externalRequests": [],
+  "badResponses": []
+}

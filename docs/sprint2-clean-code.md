@@ -1,10 +1,10 @@
 # Sprint 2 — Coding Standard, Clean Code & Refactoring
 
-**Repository:** https://github.com/dinaslvi/gibei-uisi
-**Branch:** `feature/sprint2-clean-code`
+**Repository:** https://github.com/silkiy/gibei-uisi
+**Branch:** merged to `main`
 **Base:** `main @ e87ac05d70893743d4a98d3e57074f630fc09911`, including merged PR #75
-**PR Sprint 2:** pending (not opened/pushed by this work)
-**Scope:** small, behavior-preserving refactoring slices + honest Sprint 2 report; not a rewrite and not all five smells.
+**PR Sprint 2:** [#83](https://github.com/silkiy/gibei-uisi/pull/83) (cleanup + measurements), [#84](https://github.com/silkiy/gibei-uisi/pull/84) (SiteHeader hooks) — both merged
+**Scope:** small, behavior-preserving refactoring slices + honest Sprint 2 report; not a rewrite and not all five smells at full depth.
 
 ---
 
@@ -56,7 +56,7 @@ Baseline attempts that could not be measured:
 
 | # | Code smell | Bukti aktual | Teknik refactoring | Sprint 2 status |
 |---|---|---|---|---|
-| 1 | **Long Method** | `SiteHeader` first `useEffect`, original lines 24–73; `updateActiveSection` has scroll-spy + header + scheduling | **Extract Method**; then **Extract Hook**: `useScrollSpy`, `useHeaderOffset`, `scheduleUpdate`, `isAtPageBottom` | **Partially addressed:** effect now lives in `useActiveSection`; `updateActiveSection` itself is still 20 NLOC / CCN 8, so the method body is not yet decomposed |
+| 1 | **Long Method** | `SiteHeader` first `useEffect`, original lines 24–73; `updateActiveSection` has scroll-spy + header + scheduling | **Extract Method**; then **Extract Hook**: `useScrollSpy`, `useHeaderOffset`, `scheduleUpdate`, `isAtPageBottom` | **Addressed:** effect in `useActiveSection`; `updateActiveSection` decomposed to **CCN 2 / 14 NLOC** (from 8 / 20) via `resolveActiveSectionId`, `readActivationLine`, `syncHeaderOffset` (`815d2fc`); file AvgCCN 3.2→2.0 |
 | 2 | **Large Class / Large Component** | `SiteHeader` combines scroll-spy, header offset, responsive menu, dismissal, navigation, rendering | **Extract Class**; React **Extract Hook + Component**: `MainNavigation`, `MenuToggle`, `useScrollSpy`, `useHeaderOffset`, `useMenuDismissal`, `useResponsiveMenu` | **Addressed:** `MainNavigation` + `MenuToggle` (`b54d5f6`), `useMenuDismissal` (`40b2c03`), `useActiveSection` (`dddc2c7`); SiteHeader component CCN 5→1, length 117→38, file NLOC 127→37; full browser suite passed |
 | 3 | **Duplicate Code** | `DivisionsSection`, `MembersSection`, `PublicationSection`, `EventsSection` repeat `<section>`, `.container`, `.section-heading`, title/eyebrow shell | **Extract Method** → **Extract Component**: `Section`, `SectionHeading` / `SectionShell` | **Addressed (shell + heading):** `Section` + `SectionHeading` extracted in commit `1727ebc`; markup, titles, layout preserved; `jscpd` numeric total unchanged because its remaining clones are elsewhere |
 | 4 | **Magic Number** | `SiteHeader` `scrollPaddingTop + 2`, `scrollHeight - 2`, `min-width: 1200px`, `'beranda'`; `2` replaced in scroll checks | **Replace Magic Number with Constant**: `BOTTOM_SCROLL_TOLERANCE_PX`, `SCROLL_PADDING_TOLERANCE_PX`, `DESKTOP_NAV_MIN_WIDTH_PX`, `INITIAL_ACTIVE_SECTION_ID`; shared CSS breakpoint | **Addressed in TypeScript:** all four `SiteHeader` values named (`bbf0fce`); the `1200px` literal in `globals.css` and a shared CSS breakpoint remain pending |
@@ -106,16 +106,16 @@ node --test "tests/unit/*.test.ts"
 
 | File | Commit | Change |
 |---|---|---|
-| `tests/unit/is-at-page-bottom.test.ts` | [`2f9a551`](https://github.com/dinaslvi/gibei-uisi/commit/2f9a55177178bab54582c87864ab075b9160b0fb) `test: add page-bottom boundary checks` | Focused tests: named tolerances, `scrollHeight - 2`, boundary `-1`, full bottom, explicit tolerance, no scroll distance |
-| `src/components/site/is-at-page-bottom.ts` | [`9ea2332`](https://github.com/dinaslvi/gibei-uisi/commit/9ea2332fd61fa0623b3f3634bfa00b788122366d) `refactor: extract page-bottom check` | New pure helper + named tolerances; no feature change |
-| `src/components/site/SiteHeader.tsx` | [`a8b2592`](https://github.com/dinaslvi/gibei-uisi/commit/a8b2592c0e84c1396780e05a92c32e62d66dea8f) `refactor: name scroll-spy tolerances` | Replace hardcoded `+2`, `scrollHeight - 2`, use `isAtPageBottom`; same `scrollPaddingTop`, `scrollY`, `scrollHeight`, `innerHeight`, `scrollY > 0`, `current` logic |
-| this `docs/sprint2-clean-code.md` | pending summary commit | Sprint2 rencana + progress + test output + blockers + remaining plan |
+| `tests/unit/is-at-page-bottom.test.ts` | [`2f9a551`](https://github.com/silkiy/gibei-uisi/commit/2f9a55177178bab54582c87864ab075b9160b0fb) `test: add page-bottom boundary checks` | Focused tests: named tolerances, `scrollHeight - 2`, boundary `-1`, full bottom, explicit tolerance, no scroll distance |
+| `src/components/site/is-at-page-bottom.ts` | [`9ea2332`](https://github.com/silkiy/gibei-uisi/commit/9ea2332fd61fa0623b3f3634bfa00b788122366d) `refactor: extract page-bottom check` | New pure helper + named tolerances; no feature change |
+| `src/components/site/SiteHeader.tsx` | [`a8b2592`](https://github.com/silkiy/gibei-uisi/commit/a8b2592c0e84c1396780e05a92c32e62d66dea8f) `refactor: name scroll-spy tolerances` | Replace hardcoded `+2`, `scrollHeight - 2`, use `isAtPageBottom`; same `scrollPaddingTop`, `scrollY`, `scrollHeight`, `innerHeight`, `scrollY > 0`, `current` logic |
+| this `docs/sprint2-clean-code.md` | [`1d4f1d9`](https://github.com/silkiy/gibei-uisi/commit/1d4f1d9) `docs: record Sprint 2 clean-code progress` | Sprint2 rencana + progress + test output + blockers + remaining plan |
 
 **Other repo baseline:** Phase1 PR #75 merged; its 17 per-file commits + merge `e87ac05`. This Sprint2 branch doesn’t repeat Phase1 work.
 
 ### Continuation commits
 
-`refactor/sprint2-cleanup` was merged in PR #83. The SiteHeader slice continues on local branch `refactor/siteheader-hooks`.
+`refactor/sprint2-cleanup` was merged in PR #83 and `refactor/siteheader-hooks` in PR #84. The final decomposition is on local branch `refactor/decompose-active-section`.
 
 | Commit | Change | Verification |
 |---|---|---|
@@ -126,8 +126,9 @@ node --test "tests/unit/*.test.ts"
 | `b54d5f6` `refactor: extract header navigation components` | `HeaderNavigation.tsx` (`MainNavigation`, `MenuToggle`) + `navigation.ts` | scoped ESLint, typecheck, unit tests |
 | `40b2c03` `refactor: extract menu dismissal hook` | `use-menu-dismissal.ts` | scoped ESLint, typecheck, unit tests |
 | `dddc2c7` `refactor: extract active section hook` | `use-active-section.ts`; `SiteHeader` now only composes hooks + components | scoped ESLint, typecheck, unit tests, `pnpm build`, full browser suite |
+| `815d2fc` `refactor: decompose active section update` | Pure `active-section.ts` resolver + local `readActivationLine` / `syncHeaderOffset`; 5 unit tests | unit 59/59, scoped ESLint, typecheck, `pnpm build`, full browser suite |
 
-The `refactor/siteheader-hooks` commits are local only; no GitHub commit/PR link exists until the branch is pushed and a PR is opened.
+The `815d2fc` commit is local only; no GitHub commit/PR link exists until the branch is pushed and a PR is opened.
 
 ### Re-measure vs baseline
 
@@ -300,6 +301,22 @@ Run on 2026-12-13 on `refactor/siteheader-hooks`. **Before:** `main @ 506c87d` (
 
 **Honest interpretation:** Large Component is measurably addressed at the component level (`SiteHeader` CCN 5→1, length 117→38, file NLOC 127→37). Total `src` NLOC rose by 67 because the logic moved into four new modules with props/interfaces; total AvgCCN changed by -0.1 and jscpd totals are flat, so this is **not** a total-complexity or duplication reduction claim. The extracted `updateActiveSection` keeps its original CCN 8 / 20 NLOC, so Long Method is only relocated, not decomposed. Full browser suite passed at `dddc2c7` on Node 24.22.1.
 
+### Active-section decomposition re-measure (f35fad0 → 815d2fc)
+
+Run on 2026-12-13 on `refactor/decompose-active-section`. **Before:** `main @ f35fad0`. **After:** `815d2fc`. Lizard `1.26.1` on `src/components/site/use-active-section.ts`; raw outputs [before](sprint2-evidence/lizard-decompose-before.txt), [after](sprint2-evidence/lizard-decompose-after.txt), [browser after](sprint2-evidence/browser-active-section-after.txt).
+
+| Metric | Before | After | Change |
+|---|---:|---:|---:|
+| `updateActiveSection` NLOC | 20 | 14 | **-6** |
+| `updateActiveSection` CCN | 8 | **2** | **-6** |
+| `updateActiveSection` length | 22 | 17 | -5 |
+| `use-active-section.ts` AvgCCN | 3.2 | **2.0** | **-1.2** |
+| `use-active-section.ts` Avg.NLOC | 10.3 | 7.7 | -2.6 |
+| `use-active-section.ts` NLOC | 60 | 67 | +7 |
+| `use-active-section.ts` functions | 6 | 9 | +3 |
+
+New `resolveActiveSectionId` in `active-section.ts`: CCN 5, NLOC 13, 4 parameters. Unit suite **54 → 59 passed**; full browser suite passed. Honest interpretation: the update function’s CCN fell 8→2 and the file average fell 3.2→2.0, but file NLOC rose by 7 because the logic moved into named helpers.
+
 ### Kendala + rencana sisa sprint
 
 **Blocked / not verified**
@@ -314,12 +331,12 @@ Run on 2026-12-13 on `refactor/siteheader-hooks`. **Before:** `main @ 506c87d` (
 
 **Remaining sprint**
 
-- **Large Component** done: `MainNavigation`, `MenuToggle`, `useMenuDismissal`, `useActiveSection`; SiteHeader browser-verified. Optional: decompose `updateActiveSection` (CCN 8) further.
+- **Large Component** done: `MainNavigation`, `MenuToggle`, `useMenuDismissal`, `useActiveSection`; SiteHeader browser-verified. Long Method also decomposed: `updateActiveSection` CCN 8→2 (`815d2fc`).
 - **Duplicate Code** shell + heading done in `1727ebc`; browser no-change proof passed in the later suite.
 - **Poor Naming + `NavigationItem`** done in `0565dae`; peer review remains.
 - **Magic Number** TypeScript side done in `bbf0fce`; shared CSS breakpoint (`1200px` in `globals.css`) still pending team decision.
 - Optional `DivisionsSection.highlight` done in `16591b3`.
 - Browser suite passed at `dddc2c7`; rerun it after any further source change. Repo-wide `pnpm lint` still fails only on generated runtime in this environment.
-- Push `refactor/siteheader-hooks` to `silkiy/gibei-uisi` and open a PR; fill **PR link**, owner names, kendala + sisa sprint; final code review + scope audit; human approval. No push/merge performed yet.
+- Push `refactor/decompose-active-section` to `silkiy/gibei-uisi` and open a PR; fill **PR link**, owner names, kendala + sisa sprint; final code review + scope audit; human approval. No push/merge performed yet.
 
 **Not touched intentionally:** public layout / titles / content / other sections / features; `renderSeed`, P2 assets, P3 section CRUD; `next-env.d.ts`; `.env`, `.env.local`, `.env.example`; old conflicting docs (`docs/rebuild-v2.md`, old PRD / plans, `tasks/*`); remote DB / production; no test data or logs changed.

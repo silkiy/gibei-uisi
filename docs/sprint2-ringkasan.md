@@ -2,7 +2,7 @@
 
 **Sprint 2 — Coding Standard, Clean Code & Refactoring**
 
-**Repository:** [gibei-uisi](https://github.com/dinaslvi/gibei-uisi) · **Branch laporan:** `feature/sprint2-clean-code` · **Branch kontinuasi lokal:** `refactor/sprint2-cleanup` · **Base:** `main @ e87ac05` (termasuk PR #75) · **PR Sprint 2:** belum dibuka.
+**Repository:** [gibei-uisi](https://github.com/silkiy/gibei-uisi) · **Base:** `main @ e87ac05` (termasuk PR #75) · **PR Sprint 2:** [#83](https://github.com/silkiy/gibei-uisi/pull/83) dan [#84](https://github.com/silkiy/gibei-uisi/pull/84) sudah merged; PR dekomposisi akhir menyusul.
 
 **Anggota (5):** Silki, Fadhil, Dina, Aqil, Erika.
 
@@ -28,7 +28,7 @@ Baseline tools yang semula tidak tersedia: `jscpd` dan `Lizard` belum terpasang;
 
 | # | Code smell | Teknik refactoring | Status |
 |---|---|---|---|
-| 1 | **Long Method** (`SiteHeader` effect) | Extract Method → Extract Hook | **Sebagian:** effect dipindah ke `useActiveSection`; `updateActiveSection` (CCN 8) belum dipecah |
+| 1 | **Long Method** (`SiteHeader` effect) | Extract Method → Extract Hook | **Selesai:** effect dipindah ke `useActiveSection`; `updateActiveSection` CCN 8→2 dengan 5 unit test baru (`815d2fc`) |
 | 2 | **Large Class / Component** (`SiteHeader`) | Extract Class → Extract Hook + Component | **Selesai** (`b54d5f6`, `40b2c03`, `dddc2c7`); komponen CCN 5→1, length 117→38; browser suite passed |
 | 3 | **Duplicate Code** (shell section) | Extract Component | **Selesai untuk shell + heading** (`1727ebc`) |
 | 4 | **Magic Number** (`+2`, `-2`, `1200`, `'beranda'`) | Replace Magic Number with Constant | **Selesai di TypeScript** (`bbf0fce`); breakpoint CSS masih literal |
@@ -64,8 +64,9 @@ Pembagian ini rencana; penugasan aktual menunggu konfirmasi tim.
 | `b54d5f6` | `MainNavigation` + `MenuToggle` + modul `navigation` |
 | `40b2c03` | Hook `useMenuDismissal` |
 | `dddc2c7` | Hook `useActiveSection`; `SiteHeader` menjadi komposisi hook + komponen |
+| `815d2fc` | Dekomposisi `updateActiveSection` → `resolveActiveSectionId` + `readActivationLine` + `syncHeaderOffset`; 5 unit test |
 
-Commit `refactor/siteheader-hooks` masih lokal dan belum di-push; tautan PR belum ada.
+Commit `815d2fc` masih lokal dan belum di-push; tautan PR belum ada.
 
 ### Hasil ukur ulang
 
@@ -80,6 +81,7 @@ Commit `refactor/siteheader-hooks` masih lokal dan belum di-push; tautan PR belu
 | Repo-wide `pnpm lint` | passed | **gagal di environment ini** karena 4 warning generated `.github/modernize/.runtime`; bukan source repo |
 | Lizard (kontinuasi `24f0254 → 16591b3`) | NLOC 2313, AvgCCN 3.9, 5 warning | NLOC **2357**, AvgCCN **3.9**, 5 warning → **tidak ada pengurangan total** |
 | Lizard `SiteHeader` (`506c87d → dddc2c7`) | file NLOC 127, komponen CCN 5, length 117 | file NLOC **37**, komponen CCN **1**, length **38** → **komponen membaik**; total `src` NLOC +67 |
+| Lizard `updateActiveSection` (`f35fad0 → 815d2fc`) | CCN 8, NLOC 20; file AvgCCN 3.2 | CCN **2**, NLOC **14**; file AvgCCN **2.0** → **membaik**; file NLOC 60→67 |
 | jscpd (kontinuasi) | 5 clone, 58 baris duplikat | **5 clone, 58 baris duplikat** → **tidak ada pengurangan** |
 | `pnpm test:ui` | blocked | **passed** pada Node 24.22.1: 14 viewport, interaksi keyboard/responsive, axe 375/1440 tanpa violation, tanpa console error; Playwright/axe dipasang ephemeral di luar repo |
 
@@ -96,7 +98,7 @@ Lizard menunjukkan perbaikan pada level `SiteHeader` (CCN 5→1, length 117→38
 
 ### Rencana sisa sprint
 
-- Large Component `SiteHeader` selesai dan sudah diverifikasi browser suite. Opsional: pecah `updateActiveSection` (CCN 8) untuk Long Method.
+- Large Component + Long Method `SiteHeader` selesai (`updateActiveSection` CCN 8→2) dan sudah diverifikasi browser suite.
 - No-change `Section`/`SectionHeading` sudah tercakup browser suite.
 - Putuskan shared CSS breakpoint untuk `1200px`.
-- Push `refactor/siteheader-hooks` ke `silkiy/gibei-uisi`, buka PR, isi tautan PR, lalu review akhir + persetujuan manusia.
+- Push `refactor/decompose-active-section` ke `silkiy/gibei-uisi`, buka PR, isi tautan PR, lalu review akhir + persetujuan manusia.
