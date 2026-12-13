@@ -77,14 +77,14 @@ Commit kontinuasi masih lokal dan belum di-push; tautan PR belum ada.
 | Repo-wide `pnpm lint` | passed | **gagal di environment ini** karena 4 warning generated `.github/modernize/.runtime`; bukan source repo |
 | Lizard (kontinuasi `24f0254 → 16591b3`) | NLOC 2313, AvgCCN 3.9, 5 warning | NLOC **2357**, AvgCCN **3.9**, 5 warning → **tidak ada pengurangan** |
 | jscpd (kontinuasi) | 5 clone, 58 baris duplikat | **5 clone, 58 baris duplikat** → **tidak ada pengurangan** |
-| `pnpm test:ui` | blocked | **blocked** (`playwright`/axe tidak tersedia) |
+| `pnpm test:ui` | blocked | **passed** pada Node 24.22.1: 14 viewport, interaksi keyboard/responsive, axe 375/1440 tanpa violation, tanpa console error; Playwright/axe dipasang ephemeral di luar repo |
 
 Lizard dan jscpd tidak menunjukkan perbaikan numerik. Duplicate Code #3 diperbaiki secara struktural (satu shell dipakai bersama), bukan dibuktikan lewat total jscpd. Klaim pengurangan kompleksitas/duplikasi tidak dibuat.
 
 ### Kendala
 
-1. `pnpm test:ui` tidak bisa berjalan; Playwright/axe belum tersedia. Belum ada bukti keyboard, responsive, screenshot, atau axe.
-2. Node yang dipakai (v25.1.0 / v26.15.0 sebelumnya) berbeda dari 24.22.1 yang diminta repo.
+1. `pnpm test:ui` kini **lolos** pada branch ini (Playwright/axe ephemeral di luar repo, server `pnpm start`). Bukti keyboard, responsive, dan axe tersedia; screenshot visual regression masih belum. Baseline browser “sebelum” belum dijalankan.
+2. Node 24.22.1 dari `.tools/node-v24.22.1`: unit 54/54, typecheck, build, dan browser suite sudah dijalankan ulang dan passed.
 3. Konflik baseline `.event-card`: test browser mengharapkan 2, komponen merender dua `<figure>`; test tidak boleh dilemahkan.
 4. Belum ada verifikasi Supabase isolated/RLS pada Sprint 2.
 5. Generated runtime `.github/modernize/.runtime` membuat `pnpm lint` gagal; file itu bukan source dan tidak diubah.
