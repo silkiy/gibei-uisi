@@ -4,7 +4,7 @@
 **Branch:** `feature/sprint2-clean-code`
 **Base:** `main @ e87ac05d70893743d4a98d3e57074f630fc09911`, including merged PR #75
 **PR Sprint 2:** pending (not opened/pushed by this work)
-**Scope:** one small, behavior-preserving refactoring slice + honest Sprint 2 report; not a rewrite and not all five smells.
+**Scope:** small, behavior-preserving refactoring slices + honest Sprint 2 report; not a rewrite and not all five smells.
 
 ---
 
@@ -58,24 +58,25 @@ Baseline attempts that could not be measured:
 |---|---|---|---|---|
 | 1 | **Long Method** | `SiteHeader` first `useEffect`, original lines 24–73; `updateActiveSection` has scroll-spy + header + scheduling | **Extract Method**; then **Extract Hook**: `useScrollSpy`, `useHeaderOffset`, `scheduleUpdate`, `isAtPageBottom` | **Partially addressed:** `isAtPageBottom` extracted; method/component not fully shortened; rest pending. Actual Lizard re-measure: no complexity reduction; rest pending |
 | 2 | **Large Class / Large Component** | `SiteHeader` combines scroll-spy, header offset, responsive menu, dismissal, navigation, rendering | **Extract Class**; React **Extract Hook + Component**: `MainNavigation`, `MenuToggle`, `useScrollSpy`, `useHeaderOffset`, `useMenuDismissal`, `useResponsiveMenu` | **Pending**; preserve markup + keyboard + responsive + public output |
-| 3 | **Duplicate Code** | `DivisionsSection`, `MembersSection`, `PublicationSection`, `EventsSection` repeat `<section>`, `.container`, `.section-heading`, title/eyebrow shell | **Extract Method** → **Extract Component**: `Section`, `SectionHeading` / `SectionShell` | **Pending**; `jscpd` `src` scan found no clones at defaults, which doesn’t disprove this verified shell repetition; don’t merge different markup or alter section titles/layout |
-| 4 | **Magic Number** | `SiteHeader` `scrollPaddingTop + 2`, `scrollHeight - 2`, `min-width: 1200px`, `'beranda'`; `2` replaced in scroll checks | **Replace Magic Number with Constant**: `BOTTOM_SCROLL_TOLERANCE_PX`, `SCROLL_PADDING_TOLERANCE_PX`, `DESKTOP_NAV_MIN_WIDTH_PX`, `INITIAL_ACTIVE_SECTION_ID`; shared CSS breakpoint | **Partially addressed:** two scroll `2`s named; `1200` + other smells pending; tolerance `2`, not `1200`, extracted |
-| 5 | **Poor Naming + Primitive Obsession** | `current`, `frame`, `open`, `navigate`, `disposed`; `navigation` tuple `[id,label]`, `id`, `label` accessed positionally | **Rename** + **Introduce Parameter Object**: `currentSectionId`, `animationFrameId`, `isNavigationOpen`, `navigateToSection`, `isDisposed`, `NavigationItem` | **Pending**; no rendered output change |
+| 3 | **Duplicate Code** | `DivisionsSection`, `MembersSection`, `PublicationSection`, `EventsSection` repeat `<section>`, `.container`, `.section-heading`, title/eyebrow shell | **Extract Method** → **Extract Component**: `Section`, `SectionHeading` / `SectionShell` | **Addressed (shell + heading):** `Section` + `SectionHeading` extracted in commit `1727ebc`; markup, titles, layout preserved; `jscpd` numeric total unchanged because its remaining clones are elsewhere |
+| 4 | **Magic Number** | `SiteHeader` `scrollPaddingTop + 2`, `scrollHeight - 2`, `min-width: 1200px`, `'beranda'`; `2` replaced in scroll checks | **Replace Magic Number with Constant**: `BOTTOM_SCROLL_TOLERANCE_PX`, `SCROLL_PADDING_TOLERANCE_PX`, `DESKTOP_NAV_MIN_WIDTH_PX`, `INITIAL_ACTIVE_SECTION_ID`; shared CSS breakpoint | **Addressed in TypeScript:** all four `SiteHeader` values named (`bbf0fce`); the `1200px` literal in `globals.css` and a shared CSS breakpoint remain pending |
+| 5 | **Poor Naming + Primitive Obsession** | `current`, `frame`, `open`, `navigate`, `disposed`; `navigation` tuple `[id,label]`, `id`, `label` accessed positionally | **Rename** + **Introduce Parameter Object**: `currentSectionId`, `animationFrameId`, `isNavigationOpen`, `navigateToSection`, `isDisposed`, `NavigationItem` | **Addressed:** renames + `NavigationItem` in `0565dae`; no rendered output change |
 
-**Additional verified smell, not counted among the minimum five:** `DivisionsSection` checks `division.title === 'Strategy'`, while `Division` has `highlight`. Pending **Replace Conditional with Field / introduce `highlight`**, preserving eight sections + one `division-highlight` + Strategy seed. No `events`, no `review`, no extra roles.
+**Additional verified smell, not counted among the minimum five:** `DivisionsSection` checks `division.title === 'Strategy'`, while `Division` has `highlight`. **Addressed:** **Replace Conditional with Field** in `16591b3`; `highlight` now drives `division-highlight`, preserving eight sections + one highlight + Strategy seed. No `events`, no `review`, no extra roles.
 
 ### 4. Division per anggota
 
-Names are placeholders; team membership is not in repo.
+Rencana pembagian untuk **lima anggota**; penugasan aktual tetap menunggu konfirmasi tim.
 
 | Anggota | Tugas | Batas + verification |
 |---|---|---|
-| **A1** | `SiteHeader` Extract Method + Magic Number; own `isAtPageBottom`, scroll `+2`s + `scrollHeight -2`, tests | Boundary test; test before + after; `lint`, typecheck, build; no rendered change; separate commit per slice |
-| **A2** | `SiteHeader` Extract Hook + Component; scroll-spy, header offset, menu dismissal, responsive menu + navigation | Keyboard, Escape, outside, blur, scroll/hash/resize, responsive 320px+, axe, screenshot; don’t take over A1 edits in same file without split |
-| **A3** | Shared `Section` + `SectionHeading`; optional `DivisionsSection.highlight` | Rendered markup + class + `id` + `aria` + title/layout no-change; `.division-card`, `.publication-card`, `.member-card`, `#kegiatan`, `#disclaimer`, actual `.event-card` baseline |
-| **A4** | Poor Naming + `NavigationItem`, renames, `jscpd`, `Lizard`, report + review | Re-measure vs baseline; `git diff`, `git status`, secret scan; `render` + test-data no-change; report progress + kendala + rencana sisa |
+| **Silki** | `SiteHeader` Extract Method + report/PR coordination + final review | Boundary test; test before + after; `lint`, typecheck, build; no rendered change; separate commit per slice |
+| **Fadhil** | `SiteHeader` Extract Hook + Component; scroll-spy, header offset, menu dismissal, responsive menu + navigation | Keyboard, Escape, outside, blur, scroll/hash/resize, responsive 320px+, axe, screenshot; don’t take over Silki edits in same file without split |
+| **Dina** | Shared `Section` + `SectionHeading`; optional `DivisionsSection.highlight` | Rendered markup + class + `id` + `aria` + title/layout no-change; `.division-card`, `.publication-card`, `.member-card`, `#kegiatan`, `#disclaimer`, actual `.event-card` baseline |
+| **Aqil** | Magic Number sisa: `1200` + `'beranda'` + shared CSS breakpoint | Test before + after; scoped `lint`, typecheck, build; no behavior change |
+| **Erika** | Poor Naming + `NavigationItem`, renames, `jscpd`, `Lizard`, re-measure vs baseline, report evidence | Re-measure vs baseline; `git diff`, `git status`, secret scan; `render` + test-data no-change; report progress + kendala + rencana sisa |
 
-One member can take smell #1 + report; with fewer members don’t attempt all five. Every member runs tests before + after and commits one small change at a time; no feature in refactoring PR.
+Setiap anggota menjalankan test sebelum + sesudah dan melakukan commit kecil per slice; tidak ada feature di PR refactoring. Bila anggota lebih sedikit, jangan memaksakan kelima smell.
 
 ### 5. Cara kerja per slice
 
@@ -111,6 +112,17 @@ node --test "tests/unit/*.test.ts"
 | this `docs/sprint2-clean-code.md` | pending summary commit | Sprint2 rencana + progress + test output + blockers + remaining plan |
 
 **Other repo baseline:** Phase1 PR #75 merged; its 17 per-file commits + merge `e87ac05`. This Sprint2 branch doesn’t repeat Phase1 work.
+
+### Continuation commits (local branch `refactor/sprint2-cleanup`, not pushed)
+
+| Commit | Change | Verification |
+|---|---|---|
+| `bbf0fce` `refactor: name SiteHeader breakpoint and initial section` | `DESKTOP_NAV_MIN_WIDTH_PX = 1200`; `INITIAL_ACTIVE_SECTION_ID = 'beranda'` | scoped ESLint, typecheck, unit tests |
+| `0565dae` `refactor: rename SiteHeader state and navigation items` | `isNavigationOpen`, `animationFrameId`, `isDisposed`, `currentSectionId`, `navigateToSection`, `NavigationItem` | scoped ESLint, typecheck, unit tests |
+| `1727ebc` `refactor: extract shared section shell and heading` | New `src/components/site/Section.tsx`; used by Divisi, Pengurus, Publikasi, Kegiatan | scoped ESLint, typecheck, `pnpm build`, unit tests |
+| `16591b3` `refactor: use division highlight field` | `division.highlight` replaces `division.title === 'Strategy'` | scoped ESLint, unit tests |
+
+These are local commits only; no GitHub commit/PR link exists until the branch is pushed and a PR is opened.
 
 ### Re-measure vs baseline
 
@@ -238,28 +250,47 @@ Bottom-check logic moved to a pure helper and `BOTTOM_SCROLL_TOLERANCE_PX`, but 
 | Total lines scanned | 1731 | 1736 | +5 |
 | Total tokens scanned | 15109 | 15119 | +10 |
 
-**No numeric duplicated-code reduction was shown.** A `jscpd` no-clones result at selected/default thresholds does not disprove **Duplicate Code** verified by inspection, especially repeated `<section>` / `.container` / `.section-heading` shells with different inner content; it means no clone met this scan’s format + threshold + scope rules. No `Section` / `SectionHeading` refactoring was performed. A lower-threshold scan, narrower code scope, or full-repo scan would be a separate baseline + re-measure, not retroactive evidence.
+**No numeric duplicated-code reduction was shown.** A `jscpd` no-clones result at selected/default thresholds does not disprove **Duplicate Code** verified by inspection, especially repeated `<section>` / `.container` / `.section-heading` shells with different inner content; it means no clone met this scan’s format + threshold + scope rules. No `Section` / `SectionHeading` refactoring was performed in that slice; it was done later on the continuation branch below. A lower-threshold scan, narrower code scope, or full-repo scan would be a separate baseline + re-measure, not retroactive evidence.
+
+### Continuation re-measure (24f0254 → 16591b3)
+
+Run on 2026-12-13 on local branch `refactor/sprint2-cleanup`. **Before:** `main @ 24f0254` in a detached worktree. **After:** `16591b3`. Same `src` scope; Lizard `1.26.1`; jscpd `5.4.3`; same formats/options. Raw outputs: [Lizard before](sprint2-evidence/lizard-cleanup-before.txt), [Lizard after](sprint2-evidence/lizard-cleanup-after.txt), [jscpd before](sprint2-evidence/jscpd-cleanup-before.json), [jscpd after](sprint2-evidence/jscpd-cleanup-after.json).
+
+| Metric | Before | After | Change |
+|---|---:|---:|---:|
+| Lizard total NLOC | 2313 | 2357 | **+44** |
+| Lizard functions | 143 | 145 | +2 |
+| Lizard Avg.NLOC | 12.0 | 11.9 | -0.1 |
+| Lizard AvgCCN | 3.9 | 3.9 | 0 |
+| Lizard warnings | 5 | 5 | 0; pre-existing admin asset functions |
+| jscpd clones | 5 | 5 | 0 |
+| jscpd duplicated lines | 58 | 58 | 0 |
+| jscpd duplicated tokens | 430 | 430 | 0 |
+| jscpd duplicated lines % | 1.91% | 1.88% | -0.03; denominator grew |
+| jscpd sources | 36 | 37 | +1 (`Section.tsx`) |
+
+**Honest interpretation:** the structural refactorings are committed, but Lizard/jscpd show **no numeric improvement**. The new `Section.tsx` adds NLOC/functions, and the remaining jscpd clones are pre-existing outside the extracted shell. Duplicate Code #3 is addressed by inspection (one shared shell), not proven by jscpd totals. Unit suite **54/54 passed** after; no test file was changed on this branch. Scoped ESLint passed on every changed file. `pnpm build` passed. `pnpm typecheck` passed when run alone; one parallel typecheck/build run raced over `.next/types` and is a tooling race, not a code failure.
 
 ### Kendala + rencana sisa sprint
 
 **Blocked / not verified**
 
 1. `pnpm test:ui` can’t start; `playwright` + `@axe-core/playwright` not installed. No full Playwright, axe, keyboard E2E, responsive suite, screenshot visual regression claim. Browser checks run separately. Can supply `UI_PLAYWRIGHT_MODULE`, `UI_AXE_MODULE`, or approve `pnpm add -D playwright @axe-core/playwright`, then run with server.
-2. `jscpd`, `Lizard` were run ephemerally before + after on `src`; no project dependency added. Results show **no numeric duplicate/complexity reduction**; see supplemental re-measure. Originally, project commands were unavailable; no tool output was fabricated. **Prettier + coverage** not installed/run. Adding permanent tooling requires permission + separate baseline.
-3. Node `v26.15.0`, repo asks `24.22.1`; verification on required Node still needed.
+2. `jscpd`, `Lizard` were run ephemerally before + after on `src`; no project dependency added. Results show **no numeric duplicate/complexity reduction**; see supplemental + continuation re-measure. Originally, project commands were unavailable; no tool output was fabricated. **Prettier + coverage** not installed/run. Adding permanent tooling requires permission + separate baseline.
+3. Node version mismatch persists: earlier runs used `v26.15.0`, current runs `v25.1.0`; repo asks `24.22.1`; verification on the required Node still needed.
 4. **`.event-card` test baseline conflict:** `tests/browser/beranda.mjs` expects `.event-card == 2`, component renders two `<figure>`. Don’t weaken test; separately decide test correction vs component contract, no feature in refactoring.
 5. No Supabase isolated DB / Supabase CLI / Docker verification in Sprint 2. No remote/production DB; no migration reset. Phase1 Supabase runtime + RLS checks remain pending. No secrets.
-6. Team member names + per-member PR split + formatter + complexity thresholds need team decision.
+6. Member names are now filled in, but per-member PR split, formatter, and complexity thresholds still need a team decision.
 7. **Current repo-wide `pnpm lint` is not green in this environment:** generated `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` has four `@typescript-eslint/no-unused-vars` warnings (`crypto`, `serializedToolInput`, `toolInput`, `payload`); `--max-warnings 0` fails. The file is **ignored generated runtime tooling**, not repository source + nothing in `.github` was changed; no fix was made. Scoped `pnpm exec eslint src/components/site/SiteHeader.tsx src/components/site/is-at-page-bottom.ts tests/unit/is-at-page-bottom.test.ts --max-warnings 0` **passed**. Full `pnpm exec eslint . --max-warnings 0 --ignore-pattern '.github/modernize/.runtime/**'` **passed** when generated runtime is excluded. The plain `pnpm lint` passed evidence above belongs to the Sprint 2 slice + clean generated-runtime conditions, not this currently failing repo-wide check.
 
 **Remaining sprint**
 
-- Finish **Long Method + Large Component** `SiteHeader` with `useScrollSpy`, `useHeaderOffset`, `useMenuDismissal`, `useResponsiveMenu`, `MainNavigation`; preserve DOM + public behavior + keyboard + responsive + cleanup.
-- Finish **Duplicate Code** `Section` + `SectionHeading` across Divisi / Pengurus / Publication / Events; no title/layout redesign.
-- Finish **Poor Naming + `NavigationItem` + Rename**; `current→currentSectionId`, `frame→animationFrameId`, `open→isNavigationOpen`, `navigate→navigateToSection`, `disposed→isDisposed`.
-- Remaining **Magic Number** `1200`, shared CSS breakpoint, `'beranda'`, perhaps `scrollPaddingTop`, `headerHeight`; don’t rename unrelated numbers.
-- Optional `DivisionsSection.highlight`.
-- Re-measure `Lizard` + `jscpd` **after each additional refactoring** (baseline + after; same scope/version); current `src` re-measure for this slice is complete but showed no numeric reduction. Still run full `pnpm test:ui`, `pnpm lint`, `pnpm typecheck`, `pnpm build`, full unit + no-change + no-draft-leak + secrets + `git diff`.
-- Fill **commit/PR links**, owner names, **test output BEFORE + AFTER**, kendala + sisa sprint in this report; final code review + scope audit; human approval. No merge/push performed.
+- Finish **Long Method + Large Component** `SiteHeader` with `useScrollSpy`, `useHeaderOffset`, `useMenuDismissal`, `useResponsiveMenu`, `MainNavigation`; preserve DOM + public behavior + keyboard + responsive + cleanup. Still pending because browser/runtime verification is blocked.
+- **Duplicate Code** shell + heading done in `1727ebc`; browser no-change proof still pending.
+- **Poor Naming + `NavigationItem`** done in `0565dae`; peer review remains.
+- **Magic Number** TypeScript side done in `bbf0fce`; shared CSS breakpoint (`1200px` in `globals.css`) still pending.
+- Optional `DivisionsSection.highlight` done in `16591b3`.
+- Continuation Lizard/jscpd re-measure done; still run full `pnpm test:ui`, repo-wide `pnpm lint` in a clean environment, `pnpm typecheck`, `pnpm build`, full unit + no-change + no-draft-leak + secrets + `git diff`.
+- Push `refactor/sprint2-cleanup` and open a PR; fill **PR link**, owner names, **test output BEFORE + AFTER**, kendala + sisa sprint; final code review + scope audit; human approval. No merge/push performed.
 
 **Not touched intentionally:** public layout / titles / content / other sections / features; `renderSeed`, P2 assets, P3 section CRUD; `next-env.d.ts`; `.env`, `.env.local`, `.env.example`; old conflicting docs (`docs/rebuild-v2.md`, old PRD / plans, `tasks/*`); remote DB / production; no test data or logs changed.
