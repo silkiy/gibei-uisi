@@ -28,8 +28,8 @@ Baseline tools yang semula tidak tersedia: `jscpd` dan `Lizard` belum terpasang;
 
 | # | Code smell | Teknik refactoring | Status |
 |---|---|---|---|
-| 1 | **Long Method** (`SiteHeader` effect) | Extract Method → Extract Hook | **Sebagian:** `isAtPageBottom` diekstrak; sisa hook belum |
-| 2 | **Large Class / Component** (`SiteHeader`) | Extract Class → Extract Hook + Component | **Belum**; menunggu verifikasi browser/runtime |
+| 1 | **Long Method** (`SiteHeader` effect) | Extract Method → Extract Hook | **Sebagian:** effect dipindah ke `useActiveSection`; `updateActiveSection` (CCN 8) belum dipecah |
+| 2 | **Large Class / Component** (`SiteHeader`) | Extract Class → Extract Hook + Component | **Selesai** (`b54d5f6`, `40b2c03`, `dddc2c7`); komponen CCN 5→1, length 117→38; browser suite passed |
 | 3 | **Duplicate Code** (shell section) | Extract Component | **Selesai untuk shell + heading** (`1727ebc`) |
 | 4 | **Magic Number** (`+2`, `-2`, `1200`, `'beranda'`) | Replace Magic Number with Constant | **Selesai di TypeScript** (`bbf0fce`); breakpoint CSS masih literal |
 | 5 | **Poor Naming + Primitive Obsession** | Rename + Introduce Parameter Object | **Selesai** (`0565dae`) |
@@ -61,8 +61,11 @@ Pembagian ini rencana; penugasan aktual menunggu konfirmasi tim.
 | `0565dae` | `isNavigationOpen`, `animationFrameId`, `isDisposed`, `currentSectionId`, `navigateToSection`, `NavigationItem` |
 | `1727ebc` | `Section` + `SectionHeading` dipakai empat section landing page |
 | `16591b3` | `division.highlight` menggantikan pengecekan judul |
+| `b54d5f6` | `MainNavigation` + `MenuToggle` + modul `navigation` |
+| `40b2c03` | Hook `useMenuDismissal` |
+| `dddc2c7` | Hook `useActiveSection`; `SiteHeader` menjadi komposisi hook + komponen |
 
-Commit kontinuasi masih lokal dan belum di-push; tautan PR belum ada.
+Commit `refactor/siteheader-hooks` masih lokal dan belum di-push; tautan PR belum ada.
 
 ### Hasil ukur ulang
 
@@ -75,24 +78,25 @@ Commit kontinuasi masih lokal dan belum di-push; tautan PR belum ada.
 | `pnpm typecheck` | passed | **passed** (dijalankan sendiri) |
 | Scoped ESLint file berubah | passed | **passed** |
 | Repo-wide `pnpm lint` | passed | **gagal di environment ini** karena 4 warning generated `.github/modernize/.runtime`; bukan source repo |
-| Lizard (kontinuasi `24f0254 → 16591b3`) | NLOC 2313, AvgCCN 3.9, 5 warning | NLOC **2357**, AvgCCN **3.9**, 5 warning → **tidak ada pengurangan** |
+| Lizard (kontinuasi `24f0254 → 16591b3`) | NLOC 2313, AvgCCN 3.9, 5 warning | NLOC **2357**, AvgCCN **3.9**, 5 warning → **tidak ada pengurangan total** |
+| Lizard `SiteHeader` (`506c87d → dddc2c7`) | file NLOC 127, komponen CCN 5, length 117 | file NLOC **37**, komponen CCN **1**, length **38** → **komponen membaik**; total `src` NLOC +67 |
 | jscpd (kontinuasi) | 5 clone, 58 baris duplikat | **5 clone, 58 baris duplikat** → **tidak ada pengurangan** |
 | `pnpm test:ui` | blocked | **passed** pada Node 24.22.1: 14 viewport, interaksi keyboard/responsive, axe 375/1440 tanpa violation, tanpa console error; Playwright/axe dipasang ephemeral di luar repo |
 
-Lizard dan jscpd tidak menunjukkan perbaikan numerik. Duplicate Code #3 diperbaiki secara struktural (satu shell dipakai bersama), bukan dibuktikan lewat total jscpd. Klaim pengurangan kompleksitas/duplikasi tidak dibuat.
+Lizard menunjukkan perbaikan pada level `SiteHeader` (CCN 5→1, length 117→38) tetapi tidak pada total `src` (NLOC +67 akibat modul baru). jscpd tidak berubah. Duplicate Code #3 diperbaiki secara struktural (satu shell dipakai bersama), bukan dibuktikan lewat total jscpd.
 
 ### Kendala
 
 1. `pnpm test:ui` kini **lolos** pada branch ini (Playwright/axe ephemeral di luar repo, server `pnpm start`). Bukti keyboard, responsive, dan axe tersedia; screenshot visual regression masih belum. Baseline browser “sebelum” belum dijalankan.
 2. Node 24.22.1 dari `.tools/node-v24.22.1`: unit 54/54, typecheck, build, dan browser suite sudah dijalankan ulang dan passed.
-3. Konflik baseline `.event-card`: test browser mengharapkan 2, komponen merender dua `<figure>`; test tidak boleh dilemahkan.
+3. Konflik baseline `.event-card`: sudah dibereskan di main; test sekarang memeriksa `#kegiatan figure` dan browser suite passed.
 4. Belum ada verifikasi Supabase isolated/RLS pada Sprint 2.
 5. Generated runtime `.github/modernize/.runtime` membuat `pnpm lint` gagal; file itu bukan source dan tidak diubah.
 6. Perlu keputusan tim untuk split PR per anggota, formatter, dan threshold.
 
 ### Rencana sisa sprint
 
-- Selesaikan Large Component + Long Method `SiteHeader` dengan `useScrollSpy`, `useHeaderOffset`, `useMenuDismissal`, `useResponsiveMenu`, `MainNavigation`, lalu verifikasi DOM/keyboard/responsive/cleanup.
-- Buktikan no-change untuk `Section`/`SectionHeading` setelah browser test tersedia.
+- Large Component `SiteHeader` selesai dan sudah diverifikasi browser suite. Opsional: pecah `updateActiveSection` (CCN 8) untuk Long Method.
+- No-change `Section`/`SectionHeading` sudah tercakup browser suite.
 - Putuskan shared CSS breakpoint untuk `1200px`.
-- Push branch, buka PR, isi tautan PR, jalankan full `pnpm test:ui`, dan lakukan review akhir + persetujuan manusia.
+- Push `refactor/siteheader-hooks` ke `silkiy/gibei-uisi`, buka PR, isi tautan PR, lalu review akhir + persetujuan manusia.
