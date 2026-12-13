@@ -5,6 +5,9 @@ import { Brand } from './Brand';
 import { Icon } from './Icon';
 import { isAtPageBottom, SCROLL_PADDING_TOLERANCE_PX } from './is-at-page-bottom';
 
+const INITIAL_ACTIVE_SECTION_ID = 'beranda';
+const DESKTOP_NAV_MIN_WIDTH_PX = 1200;
+
 const navigation = [
   ['beranda', 'Beranda'],
   ['tentang', 'Tentang'],
@@ -18,7 +21,7 @@ const navigation = [
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
-  const [activeSection, setActiveSection] = useState('beranda');
+  const [activeSection, setActiveSection] = useState(INITIAL_ACTIVE_SECTION_ID);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
 
@@ -41,7 +44,7 @@ export function SiteHeader() {
       // Anchor scrolling can round fractional section positions by a CSS pixel.
       const activationLine =
         parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + SCROLL_PADDING_TOLERANCE_PX;
-      let current = 'beranda';
+      let current = INITIAL_ACTIVE_SECTION_ID;
       for (const section of sections) {
         if (section.getBoundingClientRect().top <= activationLine) current = section.id;
       }
@@ -78,7 +81,7 @@ export function SiteHeader() {
   }, []);
 
   useEffect(() => {
-    const media = window.matchMedia('(min-width: 1200px)');
+    const media = window.matchMedia(`(min-width: ${DESKTOP_NAV_MIN_WIDTH_PX}px)`);
     const resize = () => { if (media.matches) setOpen(false); };
     const keydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && open) {
