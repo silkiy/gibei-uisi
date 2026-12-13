@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { Brand } from './Brand';
 import { MainNavigation, MenuToggle } from './HeaderNavigation';
 import { isAtPageBottom, SCROLL_PADDING_TOLERANCE_PX } from './is-at-page-bottom';
-import { DESKTOP_NAV_MIN_WIDTH_PX, INITIAL_ACTIVE_SECTION_ID, navigation } from './navigation';
+import { INITIAL_ACTIVE_SECTION_ID, navigation } from './navigation';
+import { useMenuDismissal } from './use-menu-dismissal';
 
 export function SiteHeader() {
   const [isNavigationOpen, setNavigationOpen] = useState(false);
@@ -69,29 +70,7 @@ export function SiteHeader() {
     };
   }, []);
 
-  useEffect(() => {
-    const media = window.matchMedia(`(min-width: ${DESKTOP_NAV_MIN_WIDTH_PX}px)`);
-    const resize = () => { if (media.matches) setNavigationOpen(false); };
-    const keydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isNavigationOpen) {
-        setNavigationOpen(false);
-        buttonRef.current?.focus();
-      }
-    };
-    const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
-        setNavigationOpen(false);
-      }
-    };
-    media.addEventListener('change', resize);
-    document.addEventListener('keydown', keydown);
-    document.addEventListener('pointerdown', outside);
-    return () => {
-      media.removeEventListener('change', resize);
-      document.removeEventListener('keydown', keydown);
-      document.removeEventListener('pointerdown', outside);
-    };
-  }, [isNavigationOpen]);
+  useMenuDismissal(isNavigationOpen, setNavigationOpen, buttonRef, headerRef);
 
   function navigateToSection(id: string) {
     setNavigationOpen(false);
