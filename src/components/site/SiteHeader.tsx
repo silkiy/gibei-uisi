@@ -2,27 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Brand } from './Brand';
-import { Icon } from './Icon';
+import { MainNavigation, MenuToggle } from './HeaderNavigation';
 import { isAtPageBottom, SCROLL_PADDING_TOLERANCE_PX } from './is-at-page-bottom';
-
-const INITIAL_ACTIVE_SECTION_ID = 'beranda';
-const DESKTOP_NAV_MIN_WIDTH_PX = 1200;
-
-interface NavigationItem {
-  id: string;
-  label: string;
-}
-
-const navigation: NavigationItem[] = [
-  { id: INITIAL_ACTIVE_SECTION_ID, label: 'Beranda' },
-  { id: 'tentang', label: 'Tentang' },
-  { id: 'divisi', label: 'Divisi' },
-  { id: 'pengurus', label: 'Pengurus' },
-  { id: 'publikasi', label: 'Publikasi & Riset' },
-  { id: 'kegiatan', label: 'Kegiatan' },
-  { id: 'rekrutmen', label: 'Rekrutmen' },
-  { id: 'kontak', label: 'Kontak' },
-];
+import { DESKTOP_NAV_MIN_WIDTH_PX, INITIAL_ACTIVE_SECTION_ID, navigation } from './navigation';
 
 export function SiteHeader() {
   const [isNavigationOpen, setNavigationOpen] = useState(false);
@@ -126,17 +108,17 @@ export function SiteHeader() {
     >
       <div className="container header-inner">
         <Brand />
-        <button ref={buttonRef} type="button" className="menu-toggle" aria-label={isNavigationOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'} aria-expanded={isNavigationOpen} aria-controls="main-navigation" onClick={() => setNavigationOpen(!isNavigationOpen)}>
-          <Icon name={isNavigationOpen ? 'close' : 'menu'} />
-        </button>
-        <div id="main-navigation" className={`navigation-panel${isNavigationOpen ? ' is-open' : ''}`}>
-          <nav aria-label="Navigasi utama">
-            {navigation.map(({ id, label }) => <a key={id} href={`#${id}`} aria-current={activeSection === id ? 'location' : undefined} onClick={() => navigateToSection(id)}>{label}</a>)}
-          </nav>
-          <div className="header-actions">
-            <a className="button button-primary header-cta" href="#rekrutmen" onClick={() => navigateToSection('rekrutmen')}>Open Recruitment</a>
-          </div>
-        </div>
+        <MenuToggle
+          isOpen={isNavigationOpen}
+          buttonRef={buttonRef}
+          onToggle={() => setNavigationOpen(!isNavigationOpen)}
+        />
+        <MainNavigation
+          navigation={navigation}
+          activeSectionId={activeSection}
+          isOpen={isNavigationOpen}
+          onNavigate={navigateToSection}
+        />
       </div>
     </header>
   );
