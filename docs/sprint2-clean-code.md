@@ -138,7 +138,7 @@ These are local commits only; no GitHub commit/PR link exists until the branch i
 | Scroll-spy behavior | scroll to bottom `aria-current=location`, `#kontak`, console `[]`, `atBottom=true` | scroll to bottom `aria-current=location`, `#kontak`, console `[]`, `atBottom=true` | same checked scenario |
 | Lizard complexity | **measured** on clean `e87ac05` worktree + current source; output [before](sprint2-evidence/lizard-before.txt) | **re-measured** on current source; output [after](sprint2-evidence/lizard-after.txt); `SiteHeader` total line count rose 126→131 while bottom check moved out | **No complexity reduction claim**; see detailed before/after below |
 | `jscpd` duplication | **measured** on clean `e87ac05` worktree; output [before](sprint2-evidence/jscpd-before.json) | **re-measured** on current source; output [after](sprint2-evidence/jscpd-after.json) | **No duplication reduction claim**; no clones found at selected scan/default thresholds before + after; see detailed before/after below |
-| `pnpm test:ui` | blocked | **blocked** | `playwright` + `@axe-core/playwright` unavailable |
+| `pnpm test:ui` | blocked (no browser run on baseline) | **passed at `c829466`** | Full suite on Node 24.22.1 with ephemeral Playwright + axe outside the repo: 14 viewports, all interactions, axe 375/1440 zero violations, no console errors/external requests/bad responses; baseline “before” browser run still not executed |
 | **Mutation check** | `isAtPageBottom` `>=` temporarily changed to `<` | **4 tests failed**, restored `>=`, focused **5/5 passed** | test can catch inverted comparison; no test left weakened |
 
 ### Test output evidence
@@ -275,9 +275,9 @@ Run on 2026-12-13 on local branch `refactor/sprint2-cleanup`. **Before:** `main 
 
 **Blocked / not verified**
 
-1. `pnpm test:ui` can’t start; `playwright` + `@axe-core/playwright` not installed. No full Playwright, axe, keyboard E2E, responsive suite, screenshot visual regression claim. Browser checks run separately. Can supply `UI_PLAYWRIGHT_MODULE`, `UI_AXE_MODULE`, or approve `pnpm add -D playwright @axe-core/playwright`, then run with server.
+1. `pnpm test:ui` was blocked earlier; it now **passes** on the current branch. Playwright + `@axe-core/playwright` were installed ephemerally under a temp directory (no repo dependency or lockfile change) and the suite ran against `pnpm start` on Node 24.22.1. A browser run on the pre-refactor baseline was not executed, so “before” browser evidence remains absent.
 2. `jscpd`, `Lizard` were run ephemerally before + after on `src`; no project dependency added. Results show **no numeric duplicate/complexity reduction**; see supplemental + continuation re-measure. Originally, project commands were unavailable; no tool output was fabricated. **Prettier + coverage** not installed/run. Adding permanent tooling requires permission + separate baseline.
-3. Node version mismatch persists: earlier runs used `v26.15.0`, current runs `v25.1.0`; repo asks `24.22.1`; verification on the required Node still needed.
+3. Node version: unit 54/54, `pnpm typecheck`, `pnpm build`, and the full browser suite were re-run on required Node `v24.22.1` from `.tools/node-v24.22.1` and passed. Earlier `v26.15.0` / `v25.1.0` runs are historical.
 4. **`.event-card` test baseline conflict:** `tests/browser/beranda.mjs` expects `.event-card == 2`, component renders two `<figure>`. Don’t weaken test; separately decide test correction vs component contract, no feature in refactoring.
 5. No Supabase isolated DB / Supabase CLI / Docker verification in Sprint 2. No remote/production DB; no migration reset. Phase1 Supabase runtime + RLS checks remain pending. No secrets.
 6. Member names are now filled in, but per-member PR split, formatter, and complexity thresholds still need a team decision.
