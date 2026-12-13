@@ -2,7 +2,7 @@
 
 **Sprint 2 — Coding Standard, Clean Code & Refactoring**
 
-**Repository:** [gibei-uisi](https://github.com/silkiy/gibei-uisi) · **Base:** `main @ e87ac05` (termasuk PR #75) · **PR Sprint 2:** [#83](https://github.com/silkiy/gibei-uisi/pull/83) dan [#84](https://github.com/silkiy/gibei-uisi/pull/84) sudah merged; PR dekomposisi akhir menyusul.
+**Repository:** [gibei-uisi](https://github.com/silkiy/gibei-uisi) · **Base:** `main @ e87ac05` (termasuk PR #75) · **PR Sprint 2:** [#83](https://github.com/silkiy/gibei-uisi/pull/83), [#84](https://github.com/silkiy/gibei-uisi/pull/84), dan [#85](https://github.com/silkiy/gibei-uisi/pull/85) sudah merged.
 
 **Anggota (5):** Silki, Fadhil, Dina, Aqil, Erika.
 
@@ -66,7 +66,7 @@ Pembagian ini rencana; penugasan aktual menunggu konfirmasi tim.
 | `dddc2c7` | Hook `useActiveSection`; `SiteHeader` menjadi komposisi hook + komponen |
 | `815d2fc` | Dekomposisi `updateActiveSection` → `resolveActiveSectionId` + `readActivationLine` + `syncHeaderOffset`; 5 unit test |
 
-Commit `815d2fc` masih lokal dan belum di-push; tautan PR belum ada.
+`815d2fc` digabung melalui PR #85.
 
 ### Hasil ukur ulang
 
@@ -101,4 +101,4 @@ Lizard menunjukkan perbaikan pada level `SiteHeader` (CCN 5→1, length 117→38
 - Large Component + Long Method `SiteHeader` selesai (`updateActiveSection` CCN 8→2) dan sudah diverifikasi browser suite.
 - No-change `Section`/`SectionHeading` sudah tercakup browser suite.
 - Putuskan shared CSS breakpoint untuk `1200px`.
-- Push `refactor/decompose-active-section` ke `silkiy/gibei-uisi`, buka PR, isi tautan PR, lalu review akhir + persetujuan manusia.
+- PR #85 sudah merged; tinggal keputusan shared CSS breakpoint dan review akhir + persetujuan manusia.

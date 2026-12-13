@@ -1,21 +1,20 @@
 # GIBEI UISI — Rebuild v2
 
-Beranda Next.js berdasarkan desain Stitch GIBEI UISI, dengan layout responsif,
-menu mobile yang dapat dioperasikan lewat keyboard, serta font dan logo lokal.
-Implementasi UI berada pada branch `feature/beranda-responsive`.
+Situs GIBEI UISI berbasis Next.js: beranda publik yang responsif, admin dashboard
+Supabase untuk mengelola konten, layout yang dapat dioperasikan lewat keyboard,
+serta font dan logo lokal. Implementasi aktif berada di `main`.
 
 ## Branch proyek
 
 | Branch | Isi dan kegunaan |
 | --- | --- |
-| `main` | Baseline rebuild setelah penggabungan starter v2. |
-| `demo/website-v1` | Snapshot seluruh kode demo v1 dari `main` pada commit `ec4f8de`. |
-| `feature/beranda-responsive` | Implementasi Beranda responsif untuk direview sebelum digabung ke `main`. |
+| `main` | Baseline aktif: beranda publik, admin dashboard Phase 1–2, dan Sprint 2 clean-code sudah digabung. |
+| `demo/website-v1` | Snapshot seluruh kode demo v1 pada commit `ec4f8de`. |
+| `rebuild/website-v2` | Histori rebuild v2 sebelum penggabungan ke `main`. |
 
-Ketiganya berada dalam repository yang sama. Branch demo mempertahankan source
-v1 saat rebuild dikembangkan di `main`; deployment demo merupakan
-konfigurasi terpisah. `demo-project` tetap tersedia sebagai branch historis.
-Branch fitur UI belum di-push atau digabung ke `main` oleh implementasi ini.
+Branch lama lain (`feature/...`, `fix/...`) adalah histori pekerjaan yang sudah
+digabung atau diarsipkan. Branch demo mempertahankan source v1; deployment demo
+merupakan konfigurasi terpisah.
 
 Untuk menjalankan demo v1 bersamaan dengan rebuild, gunakan checkout/worktree
 terpisah beserta dependency dan environment v1. Environment v1 telah disimpan
@@ -30,9 +29,10 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Buka http://127.0.0.1:3000. Beranda ini belum membutuhkan `.env`, database,
-akun admin, CMS, seed, atau layanan eksternal. Statistik, publikasi, agenda dan
-mitra ilustrasi diberi label contoh; tombol yang menunggu konten resmi belum aktif.
+Buka http://127.0.0.1:3000. Beranda publik dapat dibuka tanpa akun; halaman
+`/admin` memerlukan environment Supabase dan satu akun admin. Statistik,
+publikasi, agenda, dan mitra ilustrasi diberi label contoh; tombol yang menunggu
+konten resmi belum aktif.
 
 Script development dan build memakai Webpack karena worker PostCSS Turbopack
 gagal dijalankan pada mesin Windows ini. Framework tetap Next.js App Router.
@@ -49,26 +49,32 @@ pnpm start
 
 - `src/app/layout.tsx`: root layout dan metadata.
 - `src/app/page.tsx`: susunan bagian Beranda sebagai Server Components.
+- `src/app/admin/`: login, layout terlindungi, dan shell admin.
+- `src/app/api/`: route serving aset publik dan upload/replace/delete admin.
 - `src/components/home/`: satu file per section; `page.tsx` hanya menyusun urutannya.
+- `src/components/site/`: branding, ikon SVG, header/menu, footer, dan `Section` bersama.
+- `src/components/admin/`: shell admin dan kontrol upload aset.
 - `src/content/site-contact.ts`: satu sumber daftar media sosial untuk Kontak dan footer.
-- `src/components/site/`: branding, ikon SVG, header/menu dan footer.
+- `src/lib/admin/` dan `src/lib/supabase/`: kontrak, validasi, seed, auth, akses data, dan client Supabase.
+- `supabase/migrations/`: skema admin dashboard, RLS, dan seed contoh.
 - `src/app/globals.css`: token visual dan layout mobile-first 320 px–ultrawide.
 - `src/assets/fonts/`: Inter dan Plus Jakarta Sans lokal beserta lisensi OFL.
 - `public/images/`: logo hasil ekspor Stitch.
-- `tests/browser/beranda.mjs`: regresi responsif, menu, keyboard dan axe.
-- `docs/` dan `tasks/`: PRD, rencana rebuild, dan histori v1.
+- `tests/unit/` dan `tests/browser/`: unit test Node serta regresi responsif, menu, keyboard, dan axe.
+- `docs/` dan `tasks/`: PRD, rencana rebuild, laporan Sprint 2, dan histori v1.
 
-Stack awal: Next.js App Router, React, TypeScript, Tailwind CSS, ESLint.
-Payload, dashboard lama, route API lama, library database, dan skrip seed/migrasi
-lama telah dikeluarkan dari aplikasi aktif. Library backend dan autentikasi baru
-belum dipilih.
+Stack aktif: Next.js App Router, React, TypeScript, Tailwind CSS, ESLint,
+Supabase (PostgreSQL, Auth, Storage), dan `@supabase/ssr`. Payload, dashboard
+lama, route API lama, library database lama, dan skrip seed/migrasi lama telah
+dikeluarkan dari aplikasi aktif.
 
 ## Menghubungkan Supabase
 
 Gunakan environment yang terpisah untuk development dan jangan mengarahkan aplikasi
-rebuild ke data produksi lama.
+ke data produksi lama.
 
-1. Buat proyek baru di [Supabase](https://supabase.com/dashboard).
+1. Buat proyek baru di [Supabase](https://supabase.com/dashboard) atau gunakan
+   proyek development yang terisolasi.
 2. Salin Project URL dan publishable key (atau anon key) dari **Project Settings >
    API**.
 3. Buat `.env.local` dari `.env.example`:
@@ -82,9 +88,11 @@ rebuild ke data produksi lama.
 5. Jangan pernah menyimpan `service_role` key atau secret database pada variabel
    `NEXT_PUBLIC_*`.
 
-Client aman untuk akses publik tersedia di
-`src/lib/supabase/client.ts`. Fungsi tersebut sengaja tidak membaca credential saat
-build; variabel wajib baru diverifikasi ketika client benar-benar dibuat.
+Client browser tersedia di `src/lib/supabase/client.ts`; client server berbasis
+cookie ada di `src/lib/supabase/server.ts`. Migration hanya dijalankan pada target
+development terisolasi setelah persetujuan; jangan apply ke database
+remote/production. Skema dan panduan admin ada di
+[spec admin dashboard](tasks/spec-admin-dashboard.md).
 
 ## Acuan pekerjaan
 
@@ -92,9 +100,14 @@ build; variabel wajib baru diverifikasi ketika client benar-benar dibuat.
 - [Keputusan rebuild](docs/rebuild-v2.md)
 - [Kanban rebuild](https://github.com/users/silkiy/projects/5/views/6)
 - [Rincian task RB](tasks/github-project-5/rebuild-v2/README.md)
+- [Laporan Sprint 2](docs/sprint2-clean-code.md) dan [ringkasannya](docs/sprint2-ringkasan.md)
+- [Spec admin dashboard](tasks/spec-admin-dashboard.md)
 
 Dokumentasi dan hasil tes v1 merupakan histori, bukan bukti kelulusan v2.
-Dashboard, role Admin/Media, alur editorial, dan halaman publik lain akan dibangun berikutnya.
+Admin dashboard satu admin sudah tersedia untuk Phase 1–2 (schema, auth, shell,
+upload/serving aset). CRUD empat section dan hardening final menyusul sesuai
+[todo admin dashboard](tasks/todo-admin-dashboard-v2.md). Tidak ada role
+Admin/Media multi-role pada scope ini.
 
 Beranda sudah menyertakan section Kontak (`#kontak`) dengan empat nama kanal
 media sosial yang diberikan pemilik dan keterangan "Tautan resmi akan
@@ -118,6 +131,7 @@ dependency aplikasi. Jika modul tersedia di luar project, arahkan
 `UI_BASE_URL` opsional (default `http://127.0.0.1:3000`), dan
 `UI_BROWSER_CHANNEL` default `chrome`. Bukti/screenshot ditulis ke
 `artifacts/beranda-ui/` yang diabaikan Git. Contoh perintah lokal ada pada laporan.
+Bukti suite browser terakhir ada di [docs/sprint2-evidence/](docs/sprint2-evidence/).
 
 ## Pemulihan implementasi lama
 

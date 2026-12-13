@@ -3,7 +3,7 @@
 **Repository:** https://github.com/silkiy/gibei-uisi
 **Branch:** merged to `main`
 **Base:** `main @ e87ac05d70893743d4a98d3e57074f630fc09911`, including merged PR #75
-**PR Sprint 2:** [#83](https://github.com/silkiy/gibei-uisi/pull/83) (cleanup + measurements), [#84](https://github.com/silkiy/gibei-uisi/pull/84) (SiteHeader hooks) — both merged
+**PR Sprint 2:** [#83](https://github.com/silkiy/gibei-uisi/pull/83) (cleanup + measurements), [#84](https://github.com/silkiy/gibei-uisi/pull/84) (SiteHeader hooks), [#85](https://github.com/silkiy/gibei-uisi/pull/85) (active-section decomposition) — all merged
 **Scope:** small, behavior-preserving refactoring slices + honest Sprint 2 report; not a rewrite and not all five smells at full depth.
 
 ---
@@ -128,7 +128,7 @@ node --test "tests/unit/*.test.ts"
 | `dddc2c7` `refactor: extract active section hook` | `use-active-section.ts`; `SiteHeader` now only composes hooks + components | scoped ESLint, typecheck, unit tests, `pnpm build`, full browser suite |
 | `815d2fc` `refactor: decompose active section update` | Pure `active-section.ts` resolver + local `readActivationLine` / `syncHeaderOffset`; 5 unit tests | unit 59/59, scoped ESLint, typecheck, `pnpm build`, full browser suite |
 
-The `815d2fc` commit is local only; no GitHub commit/PR link exists until the branch is pushed and a PR is opened.
+`815d2fc` was merged in PR #85.
 
 ### Re-measure vs baseline
 
@@ -337,6 +337,6 @@ New `resolveActiveSectionId` in `active-section.ts`: CCN 5, NLOC 13, 4 parameter
 - **Magic Number** TypeScript side done in `bbf0fce`; shared CSS breakpoint (`1200px` in `globals.css`) still pending team decision.
 - Optional `DivisionsSection.highlight` done in `16591b3`.
 - Browser suite passed at `dddc2c7`; rerun it after any further source change. Repo-wide `pnpm lint` still fails only on generated runtime in this environment.
-- Push `refactor/decompose-active-section` to `silkiy/gibei-uisi` and open a PR; fill **PR link**, owner names, kendala + sisa sprint; final code review + scope audit; human approval. No push/merge performed yet.
+- PR #85 sudah merged. Tinggal keputusan shared CSS breakpoint, review akhir, dan persetujuan manusia.
 
 **Not touched intentionally:** public layout / titles / content / other sections / features; `renderSeed`, P2 assets, P3 section CRUD; `next-env.d.ts`; `.env`, `.env.local`, `.env.example`; old conflicting docs (`docs/rebuild-v2.md`, old PRD / plans, `tasks/*`); remote DB / production; no test data or logs changed.
