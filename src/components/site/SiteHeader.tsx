@@ -8,19 +8,24 @@ import { isAtPageBottom, SCROLL_PADDING_TOLERANCE_PX } from './is-at-page-bottom
 const INITIAL_ACTIVE_SECTION_ID = 'beranda';
 const DESKTOP_NAV_MIN_WIDTH_PX = 1200;
 
-const navigation = [
-  ['beranda', 'Beranda'],
-  ['tentang', 'Tentang'],
-  ['divisi', 'Divisi'],
-  ['pengurus', 'Pengurus'],
-  ['publikasi', 'Publikasi & Riset'],
-  ['kegiatan', 'Kegiatan'],
-  ['rekrutmen', 'Rekrutmen'],
-  ['kontak', 'Kontak'],
+interface NavigationItem {
+  id: string;
+  label: string;
+}
+
+const navigation: NavigationItem[] = [
+  { id: INITIAL_ACTIVE_SECTION_ID, label: 'Beranda' },
+  { id: 'tentang', label: 'Tentang' },
+  { id: 'divisi', label: 'Divisi' },
+  { id: 'pengurus', label: 'Pengurus' },
+  { id: 'publikasi', label: 'Publikasi & Riset' },
+  { id: 'kegiatan', label: 'Kegiatan' },
+  { id: 'rekrutmen', label: 'Rekrutmen' },
+  { id: 'kontak', label: 'Kontak' },
 ];
 
 export function SiteHeader() {
-  const [open, setOpen] = useState(false);
+  const [isNavigationOpen, setNavigationOpen] = useState(false);
   const [activeSection, setActiveSection] = useState(INITIAL_ACTIVE_SECTION_ID);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -28,15 +33,15 @@ export function SiteHeader() {
   useEffect(() => {
     const root = document.documentElement;
     const previousOffset = root.style.getPropertyValue('--header-offset');
-    const sections = navigation.flatMap(([id]) => {
+    const sections = navigation.flatMap(({ id }) => {
       const section = document.getElementById(id);
       return section ? [section] : [];
     });
-    let frame: number | null = null;
-    let disposed = false;
+    let animationFrameId: number | null = null;
+    let isDisposed = false;
 
     const updateActiveSection = () => {
-      frame = null;
+      animationFrameId = null;
       const headerHeight = headerRef.current?.getBoundingClientRect().height;
       if (headerHeight && root.style.getPropertyValue('--header-offset') !== `${headerHeight}px`) {
         root.style.setProperty('--header-offset', `${headerHeight}px`);
@@ -44,21 +49,23 @@ export function SiteHeader() {
       // Anchor scrolling can round fractional section positions by a CSS pixel.
       const activationLine =
         parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) + SCROLL_PADDING_TOLERANCE_PX;
-      let current = INITIAL_ACTIVE_SECTION_ID;
+      let currentSectionId = INITIAL_ACTIVE_SECTION_ID;
       for (const section of sections) {
-        if (section.getBoundingClientRect().top <= activationLine) current = section.id;
+        if (section.getBoundingClientRect().top <= activationLine) currentSectionId = section.id;
       }
       // The last section may not reach the header when the viewport is tall.
       if (
         window.scrollY > 0 &&
         isAtPageBottom(window.scrollY, window.innerHeight, document.documentElement.scrollHeight)
       ) {
-        current = sections.at(-1)?.id ?? current;
+        currentSectionId = sections.at(-1)?.id ?? currentSectionId;
       }
-      setActiveSection(current);
+      setActiveSection(currentSectionId);
     };
     const scheduleUpdate = () => {
-      if (!disposed && frame === null) frame = requestAnimationFrame(updateActiveSection);
+      if (!isDisposed && animationFrameId === null) {
+        animationFrameId = requestAnimationFrame(updateActiveSection);
+      }
     };
     const observer = new ResizeObserver(scheduleUpdate);
     observer.observe(document.body);
@@ -69,8 +76,8 @@ export function SiteHeader() {
     document.fonts.ready.then(scheduleUpdate);
     scheduleUpdate();
     return () => {
-      disposed = true;
-      if (frame !== null) cancelAnimationFrame(frame);
+      isDisposed = true;
+      if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
       observer.disconnect();
       window.removeEventListener('scroll', scheduleUpdate);
       window.removeEventListener('resize', scheduleUpdate);
@@ -82,15 +89,17 @@ export function SiteHeader() {
 
   useEffect(() => {
     const media = window.matchMedia(`(min-width: ${DESKTOP_NAV_MIN_WIDTH_PX}px)`);
-    const resize = () => { if (media.matches) setOpen(false); };
+    const resize = () => { if (media.matches) setNavigationOpen(false); };
     const keydown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && open) {
-        setOpen(false);
+      if (event.key === 'Escape' && isNavigationOpen) {
+        setNavigationOpen(false);
         buttonRef.current?.focus();
       }
     };
     const outside = (event: PointerEvent) => {
-      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) setOpen(false);
+      if (event.target instanceof Node && !headerRef.current?.contains(event.target)) {
+        setNavigationOpen(false);
+      }
     };
     media.addEventListener('change', resize);
     document.addEventListener('keydown', keydown);
@@ -100,10 +109,10 @@ export function SiteHeader() {
       document.removeEventListener('keydown', keydown);
       document.removeEventListener('pointerdown', outside);
     };
-  }, [open]);
+  }, [isNavigationOpen]);
 
-  function navigate(id: string) {
-    setOpen(false);
+  function navigateToSection(id: string) {
+    setNavigationOpen(false);
     document.getElementById(id)?.focus({ preventScroll: true });
   }
 
@@ -112,20 +121,20 @@ export function SiteHeader() {
       className="site-header"
       ref={headerRef}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        if (!event.currentTarget.contains(event.relatedTarget)) setNavigationOpen(false);
       }}
     >
       <div className="container header-inner">
         <Brand />
-        <button ref={buttonRef} type="button" className="menu-toggle" aria-label={open ? 'Tutup menu navigasi' : 'Buka menu navigasi'} aria-expanded={open} aria-controls="main-navigation" onClick={() => setOpen(!open)}>
-          <Icon name={open ? 'close' : 'menu'} />
+        <button ref={buttonRef} type="button" className="menu-toggle" aria-label={isNavigationOpen ? 'Tutup menu navigasi' : 'Buka menu navigasi'} aria-expanded={isNavigationOpen} aria-controls="main-navigation" onClick={() => setNavigationOpen(!isNavigationOpen)}>
+          <Icon name={isNavigationOpen ? 'close' : 'menu'} />
         </button>
-        <div id="main-navigation" className={`navigation-panel${open ? ' is-open' : ''}`}>
+        <div id="main-navigation" className={`navigation-panel${isNavigationOpen ? ' is-open' : ''}`}>
           <nav aria-label="Navigasi utama">
-            {navigation.map(([id, label]) => <a key={id} href={`#${id}`} aria-current={activeSection === id ? 'location' : undefined} onClick={() => navigate(id)}>{label}</a>)}
+            {navigation.map(({ id, label }) => <a key={id} href={`#${id}`} aria-current={activeSection === id ? 'location' : undefined} onClick={() => navigateToSection(id)}>{label}</a>)}
           </nav>
           <div className="header-actions">
-            <a className="button button-primary header-cta" href="#rekrutmen" onClick={() => navigate('rekrutmen')}>Open Recruitment</a>
+            <a className="button button-primary header-cta" href="#rekrutmen" onClick={() => navigateToSection('rekrutmen')}>Open Recruitment</a>
           </div>
         </div>
       </div>
