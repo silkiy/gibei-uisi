@@ -63,6 +63,13 @@ const GENERATED_EXTENSIONS: Record<string, string> = {
   'text/plain': '.txt',
 };
 
+const GENERATED_EXTENSIONS_BY_KIND: Record<AssetKind, readonly string[]> = {
+  image: ['.jpg', '.png', '.webp'],
+  pdf: ['.pdf'],
+  slide: ['.ppt', '.pptx'],
+  document: ['.doc', '.docx', '.txt'],
+};
+
 const DANGEROUS_EXTENSIONS = new Set([
   'app',
   'apk',
@@ -80,14 +87,18 @@ const DANGEROUS_EXTENSIONS = new Set([
   'docm',
   'dotm',
   'exe',
+  'hta',
   'htm',
   'html',
+  'inf',
   'jar',
   'js',
   'jse',
   'jsx',
   'ksh',
   'lnk',
+  'mht',
+  'mhtml',
   'mjs',
   'msi',
   'msp',
@@ -96,16 +107,22 @@ const DANGEROUS_EXTENSIONS = new Set([
   'php3',
   'php4',
   'php5',
+  'phar',
   'phtml',
   'pif',
   'pl',
+  'ppam',
+  'ppsm',
   'pptm',
   'potm',
   'ps1',
+  'psd1',
+  'psm1',
   'py',
   'rb',
   'reg',
   'scf',
+  'sct',
   'scr',
   'sh',
   'shtml',
@@ -114,6 +131,7 @@ const DANGEROUS_EXTENSIONS = new Set([
   'sys',
   'ts',
   'tsx',
+  'url',
   'vbe',
   'vbs',
   'wasm',
@@ -122,6 +140,17 @@ const DANGEROUS_EXTENSIONS = new Set([
   'wsf',
   'wsh',
   'xhtml',
+  'xla',
+  'xlam',
+  'xll',
+  'xlm',
+  'xls',
+  'xlsb',
+  'xlsm',
+  'xlsx',
+  'xlt',
+  'xltm',
+  'xltx',
   'xml',
   'xsl',
   'xslt',
@@ -185,18 +214,20 @@ function validateOriginalName(value: unknown): string {
   if (value.includes('..') || value.includes('/') || value.includes('\\') || value.includes(':')) {
     throw new AssetValidationError('Unsafe file name.');
   }
-  if (value.includes('\0') || /[\u0000-\u001f\u007f<>|?*"']/.test(value)) {
+  if (value.includes('\0') || /[\u0000-\u001f\u007f<>|?*"']/.test(value) || /\p{Cf}/u.test(value)) {
     throw new AssetValidationError('Unsafe file name.');
   }
   if (value.includes('://') || value.toLowerCase().includes('javascript:')) throw new AssetValidationError('Unsafe file name.');
-  if (/\.(svg|svgz|html?|xhtml|xml|jsx?|mjs|cjs|exe|dll|bat|cmd|ps1|sh|php|jar|class|wasm)(\.|$)/i.test(value)) {
-    throw new AssetValidationError('Unsafe file name.');
-  }
   const parts = value.split('.');
   for (const dangerousExtension of parts.slice(1)) {
-    if (DANGEROUS_EXTENSIONS.has(dangerousExtension.toLowerCase())) throw new AssetValidationError('Unsafe file name.');
+    const normalizedExtension = dangerousExtension
+      .replace(/[\u200b-\u200d\ufeff]/g, '')
+      .trim()
+      .replace(/\u00a0/g, '')
+      .toLowerCase();
+    if (DANGEROUS_EXTENSIONS.has(normalizedExtension)) throw new AssetValidationError('Unsafe file name.');
   }
-  const baseName = (parts[0] ?? '').toLowerCase();
+  const baseName = (parts[0] ?? '').trim().replace(/\u00a0/g, '').toLowerCase();
   if (WINDOWS_RESERVED_NAMES.has(baseName)) throw new AssetValidationError('Unsafe file name.');
   return value;
 }
@@ -307,8 +338,6 @@ export function generatedStoragePath(kind: AssetKind, assetId: string, extension
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(randomId)) {
     throw new AssetValidationError('Random id is invalid.');
   }
-  if (!/^\.[a-z0-9]{2,5}$/.test(extension) || extension === '.svg' || extension === '.html') {
-    throw new AssetValidationError('Extension is invalid.');
-  }
-  return `${kind}/${assetId}/${randomId}${extension}`;
+  if (!GENERATED_EXTENSIONS_BY_KIND[kind].includes(extension)) throw new AssetValidationError('Extension is invalid.');
+  return `${kind}/${assetId.toLowerCase()}/${randomId}${extension}`;
 }

@@ -56,6 +56,7 @@ test('findAssetReferences checks all content FKs + storage aliases + safe totals
     researchFile: 1,
     researchCover: 2,
     documentation: 1,
+    documentationImagePath: 0,
     storageReferences: 1,
     total: 6,
   });
@@ -80,6 +81,29 @@ test('documentation image_path storage references block delete + deduplicate doc
   assert.equal(deduplicated.total, 1);
 });
 
+test('null + malformed + missing query data fail closed + query error fails closed', async () => {
+  for (const data of [null, undefined, {}, 'x', 1, [null], [{}]]) {
+    const supabase = {
+      from() {
+        return {
+          select() {
+            return {
+              eq() {
+                return {
+                  async then(resolve: (value: { data: unknown; error: null }) => void) {
+                    resolve({ data, error: null });
+                  },
+                };
+              },
+            };
+          },
+        };
+      },
+    } as unknown as SupabaseClient;
+    await assert.rejects(() => findAssetReferences(supabase, assetId, 'image/asset/file.png'), /Reference check failed/);
+  }
+});
+
 test('unreferenced asset returns zeros; query error fails closed', async () => {
   const { supabase } = makeReferenceSupabase();
   assert.deepEqual(await findAssetReferences(supabase, assetId, 'image/asset/file.png'), {
@@ -87,6 +111,7 @@ test('unreferenced asset returns zeros; query error fails closed', async () => {
     researchFile: 0,
     researchCover: 0,
     documentation: 0,
+    documentationImagePath: 0,
     storageReferences: 0,
     total: 0,
   });

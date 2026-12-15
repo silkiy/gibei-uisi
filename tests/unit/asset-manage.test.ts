@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { handleAssetReplace, handleAssetDelete } from '../../src/lib/admin/asset-upload.ts';
+import { handleAssetReplace, handleAssetDelete, removeStorageObject } from '../../src/lib/admin/asset-upload.ts';
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 const id = '00000000-0000-0000-0000-000000000123';
@@ -34,8 +34,11 @@ function makeManageSupabase(options: {
   references?: Record<string, string[]>;
   referenceErrorTable?: string;
   failUpdate?: boolean;
+  noOpUpdate?: boolean;
+  wrongReturnedRow?: boolean;
   failUpload?: boolean;
   failDelete?: boolean;
+  noOpDelete?: boolean;
   failRemove?: boolean;
 } = {}) {
   let asset = options.asset === undefined ? currentAsset() : options.asset;
@@ -58,6 +61,7 @@ function makeManageSupabase(options: {
               if (table === 'research' && column === 'file_asset_id') return references.researchFile ?? [];
               if (table === 'research' && column === 'cover_asset_id') return references.researchCover ?? [];
               if (table === 'documentation' && column === 'image_asset_id') return references.documentation ?? [];
+              if (table === 'documentation' && column === 'image_path') return references.documentationImagePath ?? [];
               return [];
             };
             return {
@@ -74,6 +78,7 @@ function makeManageSupabase(options: {
   }
 
   const supabase = {
+    async rpc() { return { data: true, error: null }; },
     from(table: string) {
       if (table === 'members' || table === 'research' || table === 'documentation') return referenceQuery(table);
       if (table !== 'assets') throw new Error(`Unexpected table ${table}`);
@@ -107,26 +112,61 @@ function makeManageSupabase(options: {
         },
         update(values: Record<string, unknown>) {
           calls.updates.push(values);
-          return {
-            async eq(column: string, value: unknown) {
-              assert.equal(column, 'id');
-              assert.equal(value, id);
-              if (options.failUpdate) return { error: { message: 'secret update error' } };
-              asset = { ...(asset ?? currentAsset()), ...values, updated_at: '2026-12-11T00:01:00.000Z' };
-              return { error: null };
+          const filters = new Map<string, unknown>();
+          const query = {
+            eq(column: string, value: unknown) { filters.set(column, value); return query; },
+            select(_columns: string) {
+              void _columns;
+              return {
+                async maybeSingle() {
+                  if (options.failUpdate) return { data: null, error: { message: 'secret update error' } };
+                  if (options.noOpUpdate) return { data: null, error: null };
+                  const current = asset;
+                  const matches = current &&
+                    filters.get('id') === current.id &&
+                    filters.get('kind') === current.kind &&
+                    filters.get('storage_path') === current.storage_path;
+                  if (!matches) return { data: null, error: null };
+                  asset = { ...current, ...values, updated_at: '2026-12-11T00:01:00.000Z' };
+                  return {
+                    data: {
+                      id: options.wrongReturnedRow ? otherId : current.id,
+                      kind: options.wrongReturnedRow ? 'document' : current.kind,
+                      storage_path: options.wrongReturnedRow ? 'document/wrong' : values.storage_path ?? current.storage_path,
+                    },
+                    error: null,
+                  };
+                },
+              };
             },
           };
+          return query;
         },
         delete() {
-          return {
-            async eq(column: string, value: string) {
-              assert.equal(column, 'id');
-              calls.deletes.push(value);
-              if (options.failDelete) return { error: { message: 'secret delete error' } };
-              asset = null;
-              return { error: null };
+          calls.deletes.push(id);
+          const filters = new Map<string, unknown>();
+          const query = {
+            eq(column: string, value: unknown) { filters.set(column, value); return query; },
+            select(_columns: string) {
+              void _columns;
+              return {
+                async maybeSingle() {
+                  if (options.failDelete) return { data: null, error: { message: 'secret delete error' } };
+                  if (options.noOpDelete) return { data: null, error: null };
+                  const current = asset;
+                  const matches = current &&
+                    filters.get('id') === current.id &&
+                    filters.get('kind') === current.kind &&
+                    filters.get('storage_path') === current.storage_path;
+                  if (!matches) return { data: null, error: null };
+                  const deletedId = current.id;
+                  asset = null;
+                  return { data: { id: deletedId }, error: null };
+                },
+              };
             },
           };
+          return query;
         },
       };
     },
@@ -142,6 +182,7 @@ function makeManageSupabase(options: {
             calls.removes.push(paths);
             return options.failRemove ? { data: null, error: { message: 'secret remove error' } } : { data: [], error: null };
           },
+          async exists() { return { data: false, error: null }; },
         };
       },
     },
@@ -266,6 +307,18 @@ test('same-origin checks reject cross-site replace + delete before mutation', as
   assert.equal(calls.removes.length, 0);
 });
 
+test('canonical lowercase UUID + case-insensitive returned ids + generated ids work for replace + delete', async () => {
+  const replaceUppercase = makeManageSupabase();
+  const replaceUppercaseResponse = await handleAssetReplace(makeRequest(replaceForm()), id.toUpperCase(), makeDeps(replaceUppercase.supabase));
+  assert.equal(replaceUppercaseResponse.status, 200);
+  assert.ok(replaceUppercase.calls.uploads[0].path.includes(`/${id}/`));
+  assert.ok(replaceUppercase.calls.removes.flat().includes(oldPath));
+
+  const deleteUppercase = makeManageSupabase();
+  const deleteResponse = await handleAssetDelete(new Request('http://127.0.0.1', { method: 'DELETE' }), id.toUpperCase(), makeDeps(deleteUppercase.supabase));
+  assert.equal(deleteResponse.status, 200);
+});
+
 test('partial replace upload failure removes only new generated object; DB failure removes new + keeps old + no revalidation', async () => {
   const uploadFailed = makeManageSupabase({ failUpload: true });
   const uploadResponse = await handleAssetReplace(makeRequest(replaceForm()), id, makeDeps(uploadFailed.supabase));
@@ -336,4 +389,80 @@ test('safe delete blocks referenced + draft + published + storage refs; unrefere
   assert.equal(removeError.metadataRemoved, true);
   assert.equal(removeError.objectRemoved, false);
   assert.ok(!JSON.stringify(removeError).includes(oldPath));
+});
+
+test('removeStorageObject verifies actual absence + rejects no-op + mismatch + remove + readback errors', async () => {
+  function makeStorageSupabase(removeResult: { data: unknown; error: unknown }, existsResult: { data: boolean; error: unknown }) {
+    return {
+      async rpc() { return { data: true, error: null }; },
+      storage: {
+        from() {
+          return {
+            async remove() { return removeResult; },
+            async exists() { return existsResult; },
+          };
+        },
+      },
+    } as unknown as SupabaseClient;
+  }
+  const safePath = 'image/00000000-0000-0000-0000-000000000123/00000000-0000-0000-0000-000000000999.png';
+  assert.equal(await removeStorageObject(makeStorageSupabase({ data: [], error: null }, { data: false, error: null }), safePath), true);
+  assert.equal(await removeStorageObject(makeStorageSupabase({ data: [], error: null }, { data: true, error: null }), safePath), false);
+  assert.equal(await removeStorageObject(makeStorageSupabase({ data: [], error: null }, { data: false, error: { message: 'x' } }), safePath), true); // Supabase `NoSuchKey` + `data=false`
+  assert.equal(await removeStorageObject(makeStorageSupabase({ data: null, error: { message: 'x' } }, { data: false, error: null }), safePath), false);
+  assert.equal(await removeStorageObject(makeStorageSupabase({ data: [], error: null }, { data: false, error: null }), '../x'), false);
+});
+
+test('replace checks documentation.image_path references + doc + image combination + cannot remove old on match', async () => {
+  for (const references of [
+    { documentationImagePath: [otherId] },
+    { documentationImagePath: [otherId], documentation: [otherId] },
+  ]) {
+    const { supabase, calls } = makeManageSupabase({ references });
+    const response = await handleAssetReplace(makeRequest(replaceForm()), id, makeDeps(supabase));
+    assert.equal(response.status, 409);
+    assert.equal(calls.uploads.length, 0);
+    assert.equal(calls.updates.length, 0);
+    assert.equal(calls.removes.length, 0);
+  }
+});
+
+test('replace + delete no-op + mismatched returned rows never remove current + no false success', async () => {
+  for (const option of ['noOpUpdate', 'failUpdate'] as const) {
+    const failed = makeManageSupabase({ [option]: true });
+    const response = await handleAssetReplace(makeRequest(replaceForm()), id, makeDeps(failed.supabase));
+    assert.equal(response.status, 500, option);
+    assert.ok(!failed.calls.removes.flat().includes(oldPath), option);
+    assert.equal(failed.calls.uploads.length, 1, option);
+    assert.deepEqual(failed.calls.removes, [[String(failed.calls.uploads[0].path)]], option);
+    assert.equal(failed.getAsset()?.storage_path, oldPath, option);
+  }
+
+  const mismatched = makeManageSupabase({ wrongReturnedRow: true });
+  const mismatchedResponse = await handleAssetReplace(makeRequest(replaceForm()), id, makeDeps(mismatched.supabase));
+  const mismatchedBody = await mismatchedResponse.json() as { applied?: boolean; reconciliationRequired?: boolean };
+  const appliedStoragePath = mismatched.getAsset()?.storage_path;
+  assert.equal(mismatchedResponse.status, 500);
+  assert.equal(mismatchedBody.applied, true);
+  assert.equal(mismatchedBody.reconciliationRequired, true);
+  assert.ok(appliedStoragePath && appliedStoragePath !== oldPath);
+  assert.ok(!mismatched.calls.removes.flat().includes(oldPath));
+  assert.ok(!mismatched.calls.removes.flat().includes(String(appliedStoragePath)));
+  assert.equal(appliedStoragePath, mismatched.calls.uploads[0].path);
+
+  const noOpDelete = makeManageSupabase({ noOpDelete: true });
+  const deleteResponse = await handleAssetDelete(new Request('http://127.0.0.1', { method: 'DELETE' }), id, makeDeps(noOpDelete.supabase));
+  assert.equal(deleteResponse.status, 500);
+  assert.equal(noOpDelete.getAsset()?.storage_path, oldPath);
+  assert.equal(noOpDelete.calls.removes.length, 0);
+});
+
+test('same-origin replace + delete rejects forwarded host spoof + scheme mismatch', async () => {
+  const { supabase, calls } = makeManageSupabase();
+  const spoofedReplace = makeRequest(replaceForm(), 'PUT', { origin: 'https://evil.example' });
+  spoofedReplace.headers.set('x-forwarded-host', 'evil.example');
+  spoofedReplace.headers.set('x-forwarded-proto', 'https');
+  assert.equal((await handleAssetReplace(spoofedReplace, id, makeDeps(supabase))).status, 403);
+  assert.equal((await handleAssetReplace(makeRequest(replaceForm(), 'PUT', { origin: 'https://127.0.0.1' }), id, makeDeps(supabase))).status, 403);
+  assert.equal(calls.uploads.length, 0);
 });
