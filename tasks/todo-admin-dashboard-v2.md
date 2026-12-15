@@ -4,7 +4,7 @@
 **Plan:** `tasks/plan-admin-dashboard-v2.md`
 **Scope:** One admin; four sections; Supabase; draft→published; no review; preserve public markup/layout + titles + other sections.
 **Rules:** One task at a time; write failing test first where practical; acceptance + verification required; dependencies ordered; **S/M only; no task >5 files**; no implementation before plan approval; no remote DB; no secrets; no test weakened; no overwriting existing untracked work; inspect `git status` first.
-**Status:** Phase 1 implemented + repo verification run; **P1-01–P1-05 checked**; **P1-CP checks relevant + full browser + human checkpoint pending**; **P1-CP not fully passed**; checklist reconciliation complete. **P2-01–P2-03 checked**; **P2-CP automated checks verified; human review + isolated Supabase verification pending**; **P3 not started.** Latest approved spec + plan; proceeding one task at a time.
+**Status:** Phase 1 implemented; **P1-01–P1-05 checked**, **P1-CP human review pending**. **P2-01–P2-03 implementation checked**; lifecycle/path ownership + persistent retry implemented and locally verified. **89/89 unit**, **103/103 pgTAP after fresh local reset**, real Auth/Storage/path-race/fresh-process recovery, actual Next HTTP authorization + 20 MiB upload/delete, lint, typecheck, build, public browser and audit passed. **P2-CP human review pending; P3 not started.** See `docs/phase2-review.md` and `docs/phase2-recovery.md`; no remote database changes.
 **Existing conflicts:** latest user scope is **one admin**; older untracked + historical drafts mention `review`, 3-admin, or broader sections; reconcile rather than silently canceling. `next-env.d.ts`, existing tasks, `src/lib/admin`, `supabase`, `tests`, `.github`, `docs/rebuild-v2.md`, PRD, and older `rebuild/website-v2` work are not blank slate. No remote/production apply; no secrets.
 
 ## Phase 1 — Foundation
@@ -105,9 +105,11 @@
   P2-02/P2-03 unit + route tests; component reject + upload + keyboard test; per-kind limits; MIME + signature + extension; safe name; invalid + spoofed + oversized + unknown keys; P2-01 private + published checks.
 - [x] Admin-only; anonymous no private; published-only public; safe name; alt; safe replace/delete; referenced + unreferenced + partial failure.
   `requireAdmin` + RLS + same-origin + server validation; P2-01 anonymous private/draft/unreferenced denial + published serving + P2-03 references + partial cleanup; no public change.
+  **Latest:** permanent path reservations + transactional retirement prevent takeover during Storage removal; pre-upload reservations recover abandoned work; bounded admin retry survives a new Node process. Real path takeover and concurrent replacement regressions passed. Existing ID-based foreign keys remain intact.
 - [x] `pnpm lint` + `pnpm typecheck` + `pnpm build`; no regressions.
-  `pnpm lint`, `pnpm typecheck`, `pnpm build`, **66/66 unit**, full `pnpm test:ui`, axe + responsive + keyboard.
-- [ ] Human review + isolated Supabase verification. *(P2-CP automated checks verified; checkpoint not fully passed.)* **Supabase CLI + Docker + real upload/replace/delete + RLS re-run unverified**; no remote/production.
+  **Latest:** **89/89 unit**, typecheck, build, full `pnpm test:ui` + axe/responsive/keyboard, global lint and `pnpm audit` passed. Generated agent runtime excluded from source lint scope; no rule/test suppressions. Earlier 66/66 entries above are historical.
+- [x] Isolated Supabase verification: fresh reset/migrations + **103/103 pgTAP**, real authenticated PNG/PDF upload/replace/delete, RLS, private/published serving, fault injection, path takeover, concurrent replace, fresh-process cleanup retry and actual Next HTTP tests passed. No service-role client, remote/production changes or `.env.local` edits.
+- [ ] Human review. P2-CP is not fully closed until the user reviews/merges; no Phase 3 work started.
 
 ## Phase 3 — Vertical slices per section
 
