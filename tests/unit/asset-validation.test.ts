@@ -239,3 +239,9 @@ test('space-padded dangerous inner extensions are rejected case-insensitively', 
   for (const name of padding) assert.throws(() => validateAssetContent(invalidContent({ originalName: name })), AssetValidationError, name);
   assert.doesNotThrow(() => validateAssetContent(invalidContent({ originalName: 'x.docx .png' })));
 });
+
+test('Unicode format characters cannot disguise any part of an uploaded filename', () => {
+  for (const name of ['photo\u202E.png', 'x.ph\u2060p.png', 'x.php\u00AD.png', 'x\u061C.png', 'photo\u200B.png']) {
+    assert.throws(() => validateAssetContent(invalidContent({ originalName: name })), AssetValidationError, name);
+  }
+});
