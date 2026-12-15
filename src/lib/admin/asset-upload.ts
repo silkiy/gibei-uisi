@@ -14,20 +14,20 @@ import {
   ASSET_UPLOAD_FORM_KEYS,
   AssetValidationError,
   MAX_ASSET_SIZE_BYTES,
-  assertOnlyFormDataKeys,
   generatedStoragePath,
   validateAssetContent,
   validateAssetKind,
   validateAssetMetadata,
 } from './asset-validation.ts';
-import { isSafeStoragePath } from './validation.ts';
+import { readAssetFormData } from './asset-request.ts';
+import { removeStorageObject, reserveAssetUpload, reconcileAssetCleanup } from './asset-cleanup.ts';
+
+export { removeStorageObject } from './asset-cleanup.ts';
 
 const JSON_HEADERS = {
   'Cache-Control': 'no-store',
   'X-Content-Type-Options': 'nosniff',
 };
-
-const MAX_REQUEST_BYTES = Math.max(...Object.values(MAX_ASSET_SIZE_BYTES)) + 64 * 1024;
 
 type RequireAdmin = (supabaseClient?: SupabaseClient) => Promise<AdminUser>;
 type CreateSupabaseServerClient = () => Promise<SupabaseClient>;
@@ -57,18 +57,6 @@ function isAssetValidationError(error: unknown): error is AssetValidationError {
 
 function validationStatus(error: AssetValidationError): number {
   return error.message === 'File exceeds the size limit.' ? 413 : 400;
-}
-
-export async function removeStorageObject(supabase: SupabaseClient, storagePath: string): Promise<boolean> {
-  if (!isSafeStoragePath(storagePath)) return false;
-  try {
-    const result = await supabase.storage.from(ADMIN_ASSETS_BUCKET).remove([storagePath]);
-    if (result.error) return false;
-    const check = await supabase.storage.from(ADMIN_ASSETS_BUCKET).exists(storagePath);
-    return check.data === false; // Supabase `.exists()` returns `NoSuchKey` + `data=false`; other errors throw.
-  } catch {
-    return false;
-  }
 }
 
 async function removeGeneratedMetadata(supabase: SupabaseClient, assetId: string, storagePath: string): Promise<boolean> {
@@ -124,18 +112,13 @@ async function readAssetStorageState(supabase: SupabaseClient, assetId: string):
 async function removeUnreferencedObject(supabase: SupabaseClient, assetId: string, storagePath: string): Promise<boolean> {
   try {
     const references = await findAssetReferences(supabase, assetId, storagePath);
-    if (references.total !== 0) return false;
+    // ID references follow the current object, not a losing replacement upload.
+    // Database retirement below is the final guard against deleting a current path.
+    if (references.storageReferences !== 0 || references.documentationImagePath !== 0) return false;
     return await removeStorageObject(supabase, storagePath);
   } catch {
     return false;
   }
-}
-
-function checkContentLength(request: Request): 'ok' | 'too-large' | 'invalid' | 'absent' {
-  const raw = request.headers.get('content-length');
-  if (raw === null) return 'absent';
-  if (!/^\d+$/.test(raw)) return 'invalid';
-  return Number(raw) > MAX_REQUEST_BYTES ? 'too-large' : 'ok';
 }
 
 export async function handleAssetUpload(
@@ -152,19 +135,11 @@ export async function handleAssetUpload(
     return jsonError(403, 'Admin access denied.');
   }
 
-  const contentLength = checkContentLength(request);
-  if (contentLength === 'too-large') return jsonError(413, 'File exceeds the size limit.');
-  if (contentLength === 'invalid') return jsonError(400, 'Invalid request body.');
-
-  const contentType = request.headers.get('content-type') ?? '';
-  if (!contentType.toLowerCase().startsWith('multipart/form-data')) return jsonError(400, 'Invalid request body.');
-
   let formData: FormData;
   try {
-    formData = await request.formData();
-    assertOnlyFormDataKeys(formData, ASSET_UPLOAD_FORM_KEYS);
+    formData = await readAssetFormData(request, ASSET_UPLOAD_FORM_KEYS);
   } catch (error) {
-    if (isAssetValidationError(error)) return jsonError(400, error.message);
+    if (isAssetValidationError(error)) return jsonError(validationStatus(error), error.message);
     return jsonError(400, 'Invalid request body.');
   }
 
@@ -213,6 +188,8 @@ export async function handleAssetUpload(
   } catch {
     return jsonError(400, 'Invalid file.');
   }
+
+  if (!(await reserveAssetUpload(supabase, assetId, storagePath))) return jsonError(500, 'Asset upload reservation failed.');
 
   const uploadResult = await supabase.storage
     .from(ADMIN_ASSETS_BUCKET)
@@ -300,18 +277,11 @@ export async function handleAssetReplace(
   if (!hasValidAssetId(assetId)) return jsonError(400, 'Asset id is invalid.');
   assetId = assetId.toLowerCase();
 
-  const contentLength = checkContentLength(request);
-  if (contentLength === 'too-large') return jsonError(413, 'File exceeds the size limit.');
-  if (contentLength === 'invalid') return jsonError(400, 'Invalid request body.');
-  const contentType = request.headers.get('content-type') ?? '';
-  if (!contentType.toLowerCase().startsWith('multipart/form-data')) return jsonError(400, 'Invalid request body.');
-
   let formData: FormData;
   try {
-    formData = await request.formData();
-    assertOnlyFormDataKeys(formData, ASSET_REPLACE_FORM_KEYS);
+    formData = await readAssetFormData(request, ASSET_REPLACE_FORM_KEYS);
   } catch (error) {
-    if (isAssetValidationError(error)) return jsonError(400, error.message);
+    if (isAssetValidationError(error)) return jsonError(validationStatus(error), error.message);
     return jsonError(400, 'Invalid request body.');
   }
 
@@ -372,6 +342,8 @@ export async function handleAssetReplace(
   } catch {
     return jsonError(400, 'Invalid file.');
   }
+
+  if (!(await reserveAssetUpload(supabase, assetId, newStoragePath))) return jsonError(500, 'Asset replacement reservation failed.');
 
   const uploadResult = await supabase.storage
     .from(ADMIN_ASSETS_BUCKET)
@@ -552,4 +524,41 @@ export async function handleAssetDelete(
     });
   }
   return Response.json({ ok: true, id: assetId }, { status: 200, headers: JSON_HEADERS });
+}
+
+export async function handleAssetCleanup(request: Request, deps: AssetUploadRouteDependencies): Promise<Response> {
+  if (!isSameOrigin(request)) return jsonError(403, 'Invalid request origin.');
+  let supabase: SupabaseClient;
+  try {
+    supabase = await deps.createSupabaseServerClient();
+    await deps.requireAdmin(supabase);
+  } catch {
+    return jsonError(403, 'Admin access denied.');
+  }
+  if (new URL(request.url).search) return jsonError(400, 'Invalid request body.');
+  // Next may provide an empty stream rather than null for a bodyless POST.
+  if (request.body) {
+    const reader = request.body.getReader();
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (value.byteLength > 0) {
+          await reader.cancel();
+          return jsonError(400, 'Invalid request body.');
+        }
+      }
+    } catch {
+      return jsonError(400, 'Invalid request body.');
+    } finally {
+      reader.releaseLock();
+    }
+  }
+  try {
+    const result = await reconcileAssetCleanup(supabase);
+    if (result.failed) return jsonPartial('Asset cleanup incomplete; retry required.', { ...result });
+    return Response.json(result, { status: 200, headers: JSON_HEADERS });
+  } catch {
+    return jsonError(500, 'Asset cleanup failed; retry required.');
+  }
 }
