@@ -78,6 +78,7 @@ function makeManageSupabase(options: {
   }
 
   const supabase = {
+    async rpc() { return { data: true, error: null }; },
     from(table: string) {
       if (table === 'members' || table === 'research' || table === 'documentation') return referenceQuery(table);
       if (table !== 'assets') throw new Error(`Unexpected table ${table}`);
@@ -393,6 +394,7 @@ test('safe delete blocks referenced + draft + published + storage refs; unrefere
 test('removeStorageObject verifies actual absence + rejects no-op + mismatch + remove + readback errors', async () => {
   function makeStorageSupabase(removeResult: { data: unknown; error: unknown }, existsResult: { data: boolean; error: unknown }) {
     return {
+      async rpc() { return { data: true, error: null }; },
       storage: {
         from() {
           return {
