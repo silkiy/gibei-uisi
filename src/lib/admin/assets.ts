@@ -159,6 +159,7 @@ async function hasPublishedReference(supabase: SupabaseClient, assetId: string):
     .select('id')
     .eq('photo_asset_id', assetId)
     .eq('status', 'published')
+    .limit(1)
     .maybeSingle();
   if (member.error) throw new Error('Reference check failed');
   if (member.data) return true;
@@ -168,6 +169,7 @@ async function hasPublishedReference(supabase: SupabaseClient, assetId: string):
     .select('id')
     .eq('status', 'published')
     .or(`file_asset_id.eq.${assetId},cover_asset_id.eq.${assetId}`)
+    .limit(1)
     .maybeSingle();
   if (research.error) throw new Error('Reference check failed');
   if (research.data) return true;
@@ -177,6 +179,7 @@ async function hasPublishedReference(supabase: SupabaseClient, assetId: string):
     .select('id')
     .eq('image_asset_id', assetId)
     .eq('status', 'published')
+    .limit(1)
     .maybeSingle();
   if (documentation.error) throw new Error('Reference check failed');
   if (documentation.data) return true;
