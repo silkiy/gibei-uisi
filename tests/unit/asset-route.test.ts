@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { handleAssetUpload } from '../../src/lib/admin/asset-upload.ts';
+import { handleAssetUpload, handleAssetReplace } from '../../src/lib/admin/asset-upload.ts';
 import { AdminDeniedError } from '../../src/lib/admin/auth.ts';
 import { MAX_ASSET_SIZE_BYTES } from '../../src/lib/admin/asset-validation.ts';
 
@@ -46,6 +46,7 @@ function makeSupabase(options: { uploadError?: boolean; insertError?: boolean } 
   let storedAsset: { id: string; kind: string; storage_path: string } | null = null;
 
   const supabase = {
+    async rpc() { return { data: true, error: null }; },
     from(table: string) {
       if (table === 'members') {
         return { select() { return { eq() { return { async then(resolve: (value: { data: []; error: null }) => void) { resolve({ data: [], error: null }); } }; } }; } };
@@ -269,6 +270,64 @@ test('oversized rejected before reading bytes; Content-Length precheck; actual s
   const precheck = await handleAssetUpload(makeRequest(formData(), { 'content-length': String(99 * 1024 * 1024) }), deps(supabase));
   assert.equal(precheck.status, 413);
   assert.equal(calls.uploads.length, 0);
+});
+
+test('upload and replacement cap actual streamed multipart bytes, including missing or false Content-Length', async () => {
+  for (const replace of [false, true]) {
+    for (const declaredLength of [undefined, '1']) {
+      const { supabase, calls } = makeSupabase();
+      let cancelled = false;
+      let chunksRead = 0;
+      const stream = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          chunksRead += 1;
+          controller.enqueue(new Uint8Array(1024 * 1024));
+          if (chunksRead === 30) controller.close();
+        },
+        cancel() { cancelled = true; },
+      }, { highWaterMark: 0 });
+      const headers = new Headers({ 'content-type': 'multipart/form-data; boundary=test' });
+      if (declaredLength !== undefined) headers.set('content-length', declaredLength);
+      const request = new Request('http://127.0.0.1/api/admin/assets', {
+        method: replace ? 'PUT' : 'POST', body: stream, headers, duplex: 'half',
+      } as RequestInit);
+      const dependencies = deps(supabase);
+      const response = replace
+        ? await handleAssetReplace(request, '00000000-0000-0000-0000-000000000123', dependencies)
+        : await handleAssetUpload(request, dependencies);
+      assert.equal(response.status, 413);
+      assert.equal(cancelled, true);
+      assert.ok(chunksRead < 30, 'must stop reading before draining oversized input');
+      assert.equal(calls.uploads.length, 0);
+      assert.equal(calls.inserts.length, 0);
+    }
+  }
+});
+
+test('multipart media type must match exactly, not just a prefix', async () => {
+  for (const replace of [false, true]) {
+    const { supabase, calls } = makeSupabase();
+    const request = makeRequest(formData());
+    const contentType = request.headers.get('content-type')!;
+    request.headers.set('content-type', contentType.replace('multipart/form-data', 'multipart/form-data-extra'));
+    const response = replace
+      ? await handleAssetReplace(request, '00000000-0000-0000-0000-000000000123', deps(supabase))
+      : await handleAssetUpload(request, deps(supabase));
+    assert.equal(response.status, 400);
+    assert.equal(request.bodyUsed, false, 'invalid media type must be rejected before parsing');
+    assert.equal(calls.uploads.length, 0);
+  }
+});
+
+test('approved 20 MiB PDF remains accepted including multipart headers and metadata', async () => {
+  const { supabase, calls } = makeSupabase();
+  const bytes = new Uint8Array(MAX_ASSET_SIZE_BYTES.pdf);
+  bytes.set(new TextEncoder().encode('%PDF-1.7\n'));
+  const data = formData(makeFile({ name: 'research.pdf', type: 'application/pdf', bytes }));
+  data.set('kind', 'pdf');
+  const response = await handleAssetUpload(makeRequest(data), deps(supabase));
+  assert.equal(response.status, 201);
+  assert.equal(calls.inserts[0].size_bytes, MAX_ASSET_SIZE_BYTES.pdf);
 });
 
 test('partial upload failure removes only generated object; no DB insert', async () => {
