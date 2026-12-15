@@ -1,4 +1,5 @@
 import { Icon } from '@/components/site/Icon';
+import { Section, SectionHeading } from '@/components/site/Section';
 
 const publications = [
   {
@@ -38,42 +39,40 @@ const publications = [
 
 export function PublicationSection() {
   return (
-    <section className="section" id="publikasi" aria-labelledby="publications-title" tabIndex={-1}>
-      <div className="container">
-        <div className="section-heading section-heading-row">
-          <div>
-            <p className="eyebrow">Publikasi &amp; Analisis</p>
-            <h2 id="publications-title">Riset Terkini Mahasiswa</h2>
-          </div>
-          <span className="preview-label">Pratinjau konten</span>
-        </div>
-        <p className="section-note" id="publication-note">
-          Contoh publikasi untuk pratinjau. Materi resmi akan tersedia setelah diterbitkan.
-        </p>
-        <div className="publications-grid">
-          {publications.map((publication) => (
-            <article className="publication-card" key={publication.id}>
-              <div className="publication-meta">
-                <span className="tag">{publication.category}</span>
-                <time dateTime={publication.dateTime}>{publication.date}</time>
-              </div>
-              <h3>{publication.title}</h3>
-              <p>{publication.description}</p>
-              <div className="publication-footer">
-                <span>{publication.author}</span>
-                <button type="button" disabled aria-describedby="publication-note">
-                  {publication.action}
-                  <Icon name="arrow" />
-                </button>
-              </div>
-            </article>
-          ))}
-        </div>
-        <p className="disclaimer" id="disclaimer" tabIndex={-1}>
-          Seluruh materi riset bersifat edukatif untuk kebutuhan akademis civitas UISI dan bukan
-          merupakan anjuran transaksi investasi.
-        </p>
+    <Section id="publikasi" labelledBy="publications-title">
+      <SectionHeading
+        row
+        eyebrow="Publikasi & Analisis"
+        title="Riset Terkini Mahasiswa"
+        titleId="publications-title"
+        aside={<span className="preview-label">Pratinjau konten</span>}
+      />
+      <p className="section-note" id="publication-note">
+        Contoh publikasi untuk pratinjau. Materi resmi akan tersedia setelah diterbitkan.
+      </p>
+      <div className="publications-grid">
+        {publications.map((publication) => (
+          <article className="publication-card" key={publication.id}>
+            <div className="publication-meta">
+              <span className="tag">{publication.category}</span>
+              <time dateTime={publication.dateTime}>{publication.date}</time>
+            </div>
+            <h3>{publication.title}</h3>
+            <p>{publication.description}</p>
+            <div className="publication-footer">
+              <span>{publication.author}</span>
+              <button type="button" disabled aria-describedby="publication-note">
+                {publication.action}
+                <Icon name="arrow" />
+              </button>
+            </div>
+          </article>
+        ))}
       </div>
-    </section>
+      <p className="disclaimer" id="disclaimer" tabIndex={-1}>
+        Seluruh materi riset bersifat edukatif untuk kebutuhan akademis civitas UISI dan bukan
+        merupakan anjuran transaksi investasi.
+      </p>
+    </Section>
   );
 }
