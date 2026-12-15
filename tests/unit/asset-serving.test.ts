@@ -25,6 +25,7 @@ function makeSupabase(options?: {
   assetError?: { message: string } | null;
   references?: Partial<Record<'members' | 'researchFile' | 'researchCover' | 'documentation', boolean>>;
   referenceError?: { message: string } | null;
+  referenceCount?: number;
   signedUrl?: string | null;
   signedError?: { message: string } | null;
 }) {
@@ -33,10 +34,12 @@ function makeSupabase(options?: {
   const supabase = {
     from(table: string) {
       calls.tables.push(table);
+      let limit: number | undefined;
       const query = {
         select() { return query; },
         eq() { return query; },
         or() { return query; },
+        limit(value: number) { limit = value; return query; },
         async maybeSingle() {
           if (table === 'assets') return { data: options?.asset === undefined ? asset : options.asset, error: options?.assetError ?? null };
           const references = options?.references ?? {};
@@ -45,6 +48,9 @@ function makeSupabase(options?: {
             : table === 'research'
               ? references.researchFile || references.researchCover
               : references.documentation;
+          if (hasReference && Math.min(options?.referenceCount ?? 1, limit ?? Infinity) > 1) {
+            return { data: null, error: { message: 'JSON object requested, multiple rows returned' } };
+          }
           return { data: hasReference ? { id: 'ref' } : null, error: options?.referenceError ?? null };
         },
       };
@@ -126,6 +132,14 @@ test('references can come from research file/cover + documentation + published o
   ]) {
     const { supabase } = makeSupabase({ references });
     assert.ok(await serveAsset(supabase, assetId, { isAdmin: false, fetchImpl: okFetch }));
+  }
+});
+
+test('multiple published references do not prevent public asset serving', async () => {
+  for (const references of [{ members: true }, { researchFile: true }, { researchCover: true }, { documentation: true }]) {
+    const { supabase } = makeSupabase({ references, referenceCount: 2 });
+    const response = await serveAsset(supabase, assetId, { fetchImpl: okFetch });
+    assert.equal(response?.status, 200, JSON.stringify(references));
   }
 });
 
