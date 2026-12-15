@@ -214,7 +214,7 @@ function validateOriginalName(value: unknown): string {
   if (value.includes('..') || value.includes('/') || value.includes('\\') || value.includes(':')) {
     throw new AssetValidationError('Unsafe file name.');
   }
-  if (value.includes('\0') || /[\u0000-\u001f\u007f<>|?*"']/.test(value)) {
+  if (value.includes('\0') || /[\u0000-\u001f\u007f<>|?*"']/.test(value) || /\p{Cf}/u.test(value)) {
     throw new AssetValidationError('Unsafe file name.');
   }
   if (value.includes('://') || value.toLowerCase().includes('javascript:')) throw new AssetValidationError('Unsafe file name.');
