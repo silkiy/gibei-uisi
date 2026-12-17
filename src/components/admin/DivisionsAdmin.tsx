@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useRef, useState } from 'react';
+import { startTransition, useActionState, useRef, useState } from 'react';
 import { createDivision, updateDivision, deleteDivision } from '@/app/admin/(protected)/_actions/divisions';
 import { DIVISION_ICONS, type AdminDivision, type DivisionResult } from '@/lib/admin/divisions';
 
@@ -13,15 +13,23 @@ function Feedback({ state }: { state: DivisionResult }) {
 }
 
 function DivisionEditor({ division, onResult }: { division?: AdminDivision; onResult: (result: DivisionResult) => void }) {
+  const formRef = useRef<HTMLFormElement>(null);
   const action = division ? updateDivision.bind(null, division.id, division.version) : createDivision;
   const [state, submit, pending] = useActionState(async (previous: DivisionResult, form: FormData) => {
     const result = await action(previous, form);
+    if (result.ok && !division) formRef.current?.reset();
     onResult(result);
     return result;
   }, initial);
   const prefix = division?.id ?? 'new';
   return (
-    <form action={submit} aria-label={division ? `Edit ${division.title}` : 'Tambah divisi'} className="mt-4">
+    <form ref={formRef} action={submit} onSubmit={(event) => {
+      // A resolved validation error also triggers React's automatic form reset.
+      event.preventDefault();
+      if (pending) return;
+      const form = new FormData(event.currentTarget);
+      startTransition(() => submit(form));
+    }} aria-label={division ? `Edit ${division.title}` : 'Tambah divisi'} className="mt-4">
       <fieldset disabled={pending} className="space-y-4">
         <legend className="sr-only">{division ? 'Edit divisi' : 'Tambah divisi'}</legend>
         <div>
