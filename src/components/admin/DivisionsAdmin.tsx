@@ -99,18 +99,28 @@ export function DivisionsAdmin({ divisions }: { divisions: AdminDivision[] }) {
     <div className="mt-5 space-y-6">
       <p className="text-sm text-slate-600">Hanya published yang tampil di beranda. Urutan kecil tampil lebih dahulu; nilai sama diurutkan berdasarkan ID. Judul dan tata letak section tidak berubah.</p>
       <p role="status" className="text-sm text-green-800">{feedback.ok ? feedback.message : ''}</p>
-      <section aria-labelledby="new-division-title" className="rounded-lg border border-slate-300 bg-white p-4 sm:p-6">
-        <h3 id="new-division-title" className="text-lg font-semibold">Tambah divisi</h3>
+      <section aria-labelledby="new-division-title" className="admin-create">
+        <details>
+        <summary><h3 id="new-division-title">Tambah divisi</h3><span className="admin-disclosure-hint">Buka form</span></summary>
+        <div className="admin-editor">
         <DivisionEditor onResult={setFeedback} />
+        </div>
+        </details>
       </section>
       <h3 className="text-lg font-semibold">Daftar divisi ({divisions.length})</h3>
       {divisions.length === 0 && <p>Belum ada divisi. Tambahkan divisi pertama sebagai draft.</p>}
       {divisions.map((division) => (
-        <section key={division.id} aria-label={division.title} className="rounded-lg border border-slate-300 bg-white p-4 sm:p-6">
-          <h4 className="break-words text-lg font-semibold">{division.title}</h4>
-          <p className="mt-1 text-sm text-slate-600">{division.status === 'published' ? 'Published · tampil di beranda' : 'Draft · hanya admin'} · Urutan {division.sortOrder}</p>
+        <section key={division.id} aria-label={division.title} className="admin-record">
+          <details className="admin-record-editor">
+          <summary>
+            <span className="admin-record-label"><strong>{division.title}</strong><span className="admin-record-meta"><span className="admin-status" data-status={division.status}>{division.status === 'published' ? 'Published' : 'Draft'}</span><span>Urutan {division.sortOrder}</span>{division.highlight && <span>Disorot</span>}</span></span>
+            <span className="admin-disclosure-hint">Edit<span className="sr-only"> {division.title}</span></span>
+          </summary>
+          <div className="admin-editor">
           <DivisionEditor key={division.version} division={division} onResult={setFeedback} />
           <DeleteDivision key={`delete-${division.version}`} division={division} onResult={setFeedback} />
+          </div>
+          </details>
         </section>
       ))}
     </div>

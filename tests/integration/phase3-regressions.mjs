@@ -9,6 +9,7 @@ import { requireAdmin } from '../../src/lib/admin/auth.ts';
 import { mutateContent } from '../../src/lib/admin/editorial-records.ts';
 import { mutateDivision } from '../../src/lib/admin/divisions.ts';
 import { handleAssetUpload, handleAssetDelete } from '../../src/lib/admin/asset-upload.ts';
+import { openAdminEditors } from './admin-ui-helpers.mjs';
 
 assert.ok(process.env.LOCAL_SUPABASE_FIXTURE);
 const fixture = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
@@ -49,6 +50,7 @@ async function create(section, input) {
 async function submit(form, section) {
   await Promise.all([page.waitForResponse((response) => response.request().method() === 'POST' && response.url().endsWith(`/admin/${section}`)), form.locator('button[type=submit]').click()]);
   await page.waitForLoadState('networkidle');
+  await openAdminEditors(page);
 }
 const snapshot = (form) => form.evaluate((node) => [...new FormData(node)].map(([key, value]) => [key, String(value)]));
 async function rejectedPreserves(form, section) {
@@ -88,6 +90,7 @@ try {
   if (cases.includes('forms')) {
     await run('division validation preserves title/description/icon/status/order/highlight', async () => {
       await page.goto(`${base}/admin/divisi`, { waitUntil: 'networkidle' });
+      await openAdminEditors(page);
       const form = page.getByRole('form', { name: 'Tambah divisi', exact: true });
       await form.getByLabel('Nama divisi', { exact: true }).fill('Unsaved division');
       await form.getByLabel('Deskripsi', { exact: true }).fill('<b>invalid</b>');
@@ -99,6 +102,7 @@ try {
     });
     for (const section of ['pengurus', 'riset', 'dokumentasi']) await run(`${section} validation preserves editable fields and asset choice`, async () => {
       await page.goto(`${base}/admin/${section}`, { waitUntil: 'networkidle' });
+      await openAdminEditors(page);
       const add = page.getByRole('region', { name: 'Tambah konten', exact: true });
       if (section === 'pengurus') {
         await add.getByLabel('Nama pengurus', { exact: true }).fill('Unsaved member');
@@ -120,6 +124,7 @@ try {
       const name = `Stale review ${crypto.randomUUID()}`;
       const id = await create('pengurus', { name, role: 'Original', photo_asset_id: null, status: 'draft', sort_order: 10 });
       await page.goto(`${base}/admin/pengurus`, { waitUntil: 'networkidle' });
+      await openAdminEditors(page);
       const form = page.getByRole('form', { name: `Edit ${name}`, exact: true });
       await form.getByLabel('Nama pengurus', { exact: true }).fill('Unsaved stale name');
       await form.getByLabel('Jabatan', { exact: true }).fill('Unsaved stale role');
@@ -127,6 +132,7 @@ try {
       await rejectedPreserves(form, 'pengurus');
       assert.equal((await admin.from('members').select('role').eq('id', id).single()).data.role, 'New server version');
       await page.goto(`${base}/admin/divisi`, { waitUntil: 'networkidle' });
+      await openAdminEditors(page);
       const add = page.getByRole('form', { name: 'Tambah divisi', exact: true }), title = `Success reset ${crypto.randomUUID()}`;
       await add.getByLabel('Nama divisi', { exact: true }).fill(title); await add.getByLabel('Deskripsi', { exact: true }).fill('Valid description.');
       await submit(add, 'divisi');
@@ -141,6 +147,7 @@ try {
     const name = `Asset race ${crypto.randomUUID()}`;
     const id = await create('pengurus', { name, role: 'Example', photo_asset_id: a, status: 'draft', sort_order: 999 });
     await page.goto(`${base}/admin/pengurus`, { waitUntil: 'networkidle' });
+    await openAdminEditors(page);
     const row = page.getByRole('region', { name, exact: true }), selector = row.getByLabel('Foto pengurus', { exact: true });
     const widget = () => row.getByRole('region', { name: /^Unggah \/ ganti foto pengurus/ });
     const replace = await holdAsset(a, 'PUT');
@@ -154,6 +161,7 @@ try {
     await submit(edit, 'pengurus');
     assert.equal((await admin.from('members').select('photo_asset_id').eq('id', id).single()).data.photo_asset_id, b);
     await page.goto(`${base}/admin/pengurus`, { waitUntil: 'networkidle' });
+    await openAdminEditors(page);
     await selector.selectOption(a);
     assert.equal(await selector.inputValue(), a);
     const deletion = await holdAsset(a, 'DELETE');

@@ -9,6 +9,7 @@ import { CONTENT_TABLES } from '../../src/lib/admin/editorial-validation.ts';
 import { handleAssetDelete } from '../../src/lib/admin/asset-upload.ts';
 import { requireAdmin } from '../../src/lib/admin/auth.ts';
 import { seedMembers, seedResearch, seedDocumentation } from '../../src/lib/admin/seed.ts';
+import { openAdminEditors } from './admin-ui-helpers.mjs';
 
 assert.ok(process.env.LOCAL_SUPABASE_FIXTURE);
 const fixture = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
@@ -41,6 +42,7 @@ const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR
 async function submit(button, route) {
   const [response] = await Promise.all([page.waitForResponse((response) => response.request().method() === 'POST' && response.url().includes(`/admin/${route}`)), button.click()]);
   await page.waitForLoadState('networkidle');
+  await openAdminEditors(page);
   return response.request();
 }
 async function verifyActionDenial(request, section) {
@@ -94,6 +96,7 @@ try {
     }
     const baseline = await visitor.locator(anchor).evaluate((node) => node.outerHTML);
     await page.goto(`${base}/admin/${section}`, { waitUntil: 'networkidle' });
+    await openAdminEditors(page);
     const add = page.getByRole('region', { name: 'Tambah konten', exact: true });
     const row = () => page.getByRole('region', { name: title, exact: true });
     if (section === 'pengurus') {
@@ -117,6 +120,7 @@ try {
     await add.getByLabel('Urutan', { exact: true }).fill('0');
     const createRequest = await submit(add.getByRole('button', { name: 'Tambah konten', exact: true }), section);
     await row().waitFor();
+    await openAdminEditors(page);
     const label = section === 'pengurus' ? 'name' : section === 'riset' ? 'title' : 'alt';
     const entry = await admin.from(table).select('id').eq(label, title).single();
     assert.equal(entry.error, null); created.push([table, entry.data.id]);

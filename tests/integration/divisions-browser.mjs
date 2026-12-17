@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { createClient } from '@supabase/supabase-js';
 import { createServerClient } from '@supabase/ssr';
 import { seedDivisions } from '../../src/lib/admin/seed.ts';
+import { openAdminEditors } from './admin-ui-helpers.mjs';
 
 assert.ok(process.env.LOCAL_SUPABASE_FIXTURE);
 const fixture = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
@@ -38,6 +39,7 @@ async function submit(button) {
     button.click(),
   ]);
   await page.waitForLoadState('networkidle');
+  await openAdminEditors(page);
   return response.request();
 }
 try {
@@ -55,12 +57,14 @@ try {
   await page.waitForURL(`${base}/admin`);
   await page.getByRole('link', { name: 'Divisi', exact: true }).click();
   await page.getByRole('heading', { name: 'Tambah divisi', exact: true }).waitFor();
+  await openAdminEditors(page);
   const form = page.getByRole('form', { name: 'Tambah divisi', exact: true });
   await form.getByLabel('Nama divisi', { exact: true }).fill(title);
   await form.getByLabel('Deskripsi', { exact: true }).fill('Contoh deskripsi browser lokal.');
   await form.getByLabel('Urutan', { exact: true }).fill('0');
   const createRequest = await submit(form.getByRole('button', { name: 'Tambah divisi', exact: true }));
   await row().waitFor();
+  await openAdminEditors(page);
   assert.equal(await page.getByRole('status').filter({ hasText: 'Divisi tersimpan.' }).count(), 1);
   // Replay the real action payload, not just the pure mutation helper.
   const actionHeaders = {
