@@ -57,6 +57,7 @@ export interface Research extends EditorialBase {
   title: string;
   description: string;
   author: string;
+  articleBody?: string | null; // nullable for legacy content; not part of card DTO
   actionLabel: string;
   linkUrl: string | null; // https saja; divalidasi server-side
   fileAssetId: string | null; // PDF/slide/dokumen; file terbit = versi yang diunduh
@@ -80,7 +81,7 @@ export interface Documentation extends EditorialBase {
 // Public projection: hanya field aman; tidak ada draft/admin/audit.
 export type PublicDivision = Omit<Division, 'status' | 'createdAt' | 'updatedAt'>;
 export type PublicMember = Omit<Member, 'status' | 'createdAt' | 'updatedAt'>;
-export type PublicResearch = Omit<Research, 'status' | 'createdAt' | 'updatedAt'>;
+export type PublicResearch = Omit<Research, 'status' | 'createdAt' | 'updatedAt' | 'articleBody'>;
 export type PublicDocumentation = Omit<Documentation, 'status' | 'createdAt' | 'updatedAt'>;
 
 /** Field konten statis yang TIDAK boleh dinamis. Dijaga di kode. */
