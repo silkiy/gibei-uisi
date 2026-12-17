@@ -138,7 +138,10 @@ function deps(supabase: SupabaseClient, overrides: { adminError?: boolean; reval
       return { id: 'admin-id', isActive: true, createdAt: '2026-12-11T00:00:00.000Z' };
     },
     async createSupabaseServerClient() { return supabase; },
-    revalidatePath(path: string) { revalidated.push(path); },
+    revalidatePath(path: string, type?: 'page') {
+      if (path === '/publikasi/[id]') assert.equal(type, 'page');
+      revalidated.push(path);
+    },
   };
 }
 
@@ -202,7 +205,7 @@ test('valid image accepted; server id/path/storage fields + safe fields only; re
   assert.equal(calls.uploads[0].bucket, 'admin-assets');
   assert.equal(calls.uploads[0].path, storagePath);
   assert.deepEqual(calls.uploads[0].options, { contentType: 'image/png', upsert: false });
-  assert.deepEqual(revalidated, ['/']);
+  assert.deepEqual(revalidated, ['/', '/publikasi/[id]']);
   assert.ok(!JSON.stringify(body).includes(String(storagePath)));
 });
 

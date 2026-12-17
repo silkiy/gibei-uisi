@@ -9,6 +9,7 @@ export interface MemberCard { id: string; name: string; role: string; photo: { i
 export interface ResearchCard {
   id: string; category: string; date: string; title: string; description: string;
   author: string; actionLabel: string; href: string | null; cover: { id: string; alt: string } | null;
+  articleHref: string | null;
 }
 export interface DocumentationCard { id: string; src: string; alt: string; caption: string | null }
 function safeInput(section: ContentSection, value: unknown) {
@@ -32,7 +33,7 @@ export function projectResearch(value: unknown, assets: AssetMap): ResearchCard 
   const href = file?.isPublic && ['pdf', 'slide', 'document'].includes(file.kind) ? `/api/assets/${file.id}` : input.link_url;
   return { id, category: String(input.category), date: String(input.date), title: String(input.title),
     description: String(input.description), author: String(input.author), actionLabel: String(input.action_label),
-    href: typeof href === 'string' ? href : null, cover: imageReference(input.cover_asset_id, assets) };
+    href: typeof href === 'string' ? href : null, articleHref: `/publikasi/${id}`, cover: imageReference(input.cover_asset_id, assets) };
 }
 export function projectDocumentation(value: unknown, assets: AssetMap): DocumentationCard | null {
   const { id, input } = safeInput('dokumentasi', value);
@@ -44,7 +45,7 @@ export function projectDocumentation(value: unknown, assets: AssetMap): Document
 export const staticMembers = (): MemberCard[] => seedMembers.map((row) => ({ id: row.id, name: row.name, role: row.role, photo: null }));
 export const staticResearch = (): ResearchCard[] => seedResearch.map((row) => ({
   id: row.id, category: row.category, date: row.date, title: row.title, description: row.description,
-  author: row.author, actionLabel: row.actionLabel, href: null, cover: null,
+  author: row.author, actionLabel: row.actionLabel, href: null, articleHref: null, cover: null,
 }));
 export const staticDocumentation = (): DocumentationCard[] => seedDocumentation.map((row) => ({
   id: row.id, src: row.imagePath!, alt: row.alt, caption: row.caption,
@@ -53,8 +54,9 @@ export interface PublicContent { members: MemberCard[]; research: ResearchCard[]
 
 /** No timestamps, ownership, private paths or draft rows leave this boundary. */
 export async function readPublicContent(client: SupabaseClient, section: ContentSection) {
+  const fields = CONTENT_FIELDS[section].filter((field) => field !== 'article_body');
   const { data, error } = await client.from(CONTENT_TABLES[section])
-    .select(`id,${CONTENT_FIELDS[section].join(',')}`).eq('status', 'published').order('sort_order').order('id');
+    .select(`id,${fields.join(',')}`).eq('status', 'published').order('sort_order').order('id');
   if (error || !Array.isArray(data)) throw new Error('Source unavailable');
   const rows = data.map((value: unknown) => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error('Invalid public row');

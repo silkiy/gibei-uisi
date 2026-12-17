@@ -1,0 +1,26 @@
+.page { min-height: 100dvh; background: #fff; color: #152e40; overflow-wrap: anywhere; }
+.page :focus-visible { outline: 3px solid #007bb5; outline-offset: 5px; }
+.header { width: min(100% - 40px, 1120px); margin-inline: auto; min-height: 88px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-block: 20px; border-bottom: 1px solid #dbe4eb; }
+.brand { color: #006194; font-size: 21px; font-weight: 800; letter-spacing: -.03em; }
+.back { display: inline-flex; align-items: center; min-height: 44px; color: #005884; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.main { width: min(100% - 40px, 760px); margin-inline: auto; padding-block: clamp(32px, 6vw, 72px); }
+.meta { display: flex; flex-wrap: wrap; gap: 8px 24px; color: #526575; font-size: 14px; margin-bottom: 20px; }
+.meta > span { color: #005884; font-weight: 600; }
+.main h1 { font-size: clamp(28px, 4vw, 44px); line-height: 1.22; letter-spacing: -.03em; color: #152e40; font-weight: 700; }
+.author { margin-top: 20px; color: #526575; font-size: 14px; }
+.summary { margin-top: 28px; font-size: 18px; line-height: 1.8; color: #425b6d; }
+.cover { margin-top: 32px; }
+.cover img { width: 100%; height: auto; max-height: 540px; object-fit: contain; border-radius: 8px; }
+.body { margin-block: 32px 40px; color: #263e50; font-size: 16px; line-height: 1.9; }
+.body p { white-space: pre-wrap; margin-block: 0 24px; }
+.body .empty { color: #526575; font-size: 15px; }
+.source { border-top: 1px solid #dbe4eb; padding-block: 28px; }
+.source h2 { font-size: 19px; font-weight: 650; color: #152e40; }
+.source p { color: #526575; font-size: 14px; margin-top: 8px; }
+.source a { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; color: #005884; font-weight: 650; text-decoration: underline; text-underline-offset: 4px; }
+.disclaimer { border-top: 1px solid #dbe4eb; padding-block: 24px; margin-bottom: 16px; color: #526575; font-size: 13px; line-height: 1.8; }
+.error { min-height: 100dvh; display: grid; place-content: center; gap: 20px; padding: 24px; background: #f3f6f8; color: #152e40; }
+.error h1 { font-size: 28px; font-weight: 700; }
+.error p { max-width: 50ch; }
+.error button { min-height: 44px; padding: 12px 20px; background: #006194; color: #fff; border: 0; border-radius: 8px; font-weight: 600; cursor: pointer; }
+.error a { color: #005884; text-decoration: underline; text-underline-offset: 4px; }

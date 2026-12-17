@@ -51,6 +51,7 @@ export async function mutateContent(
   if (operation !== 'delete' && (!input || (section === 'dokumentasi' && operation === 'create' && !input.image_asset_id))) {
     return { ok: false, message: 'Periksa isian, tanggal, tujuan tautan, dan gambar wajib. Konten baru dokumentasi memerlukan unggahan.' };
   }
+  let changedId = id;
   try {
     if (input && !await validAssetReferences(deps.client, section, input)) {
       return { ok: false, message: 'Aset tidak tersedia, jenis tidak sesuai, alt kosong, atau belum dapat diterbitkan.' };
@@ -62,10 +63,12 @@ export async function mutateContent(
     const { data, error } = await query.select('id').maybeSingle();
     if (error) return { ok: false, message: 'Perubahan gagal disimpan. Silakan coba lagi.' };
     if (!data) return { ok: false, message: 'Data sudah berubah atau dihapus. Muat ulang halaman sebelum mencoba lagi.' };
+    changedId = data.id;
   } catch { return { ok: false, message: 'Perubahan gagal disimpan. Silakan coba lagi.' }; }
   try {
     deps.revalidate('/');
     deps.revalidate(`/admin/${section}`);
+    if (section === 'riset' && isContentId(changedId)) deps.revalidate(`/publikasi/${changedId}`);
   } catch { return { ok: true, message: 'Perubahan tersimpan, tetapi penyegaran belum selesai. Muat ulang halaman.' }; }
   return { ok: true, message: operation === 'delete' ? 'Konten dihapus.' : 'Konten tersimpan.' };
 }

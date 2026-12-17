@@ -55,6 +55,20 @@ test('research file kinds exclude image and allow PDF/slide/document', async () 
   for (const [kind, mime] of [['pdf', 'application/pdf'], ['slide', 'application/vnd.ms-powerpoint'], ['document', 'text/plain']]) {
     const state = setup({ asset: { ...asset, kind, mime } });
     assert.equal((await mutateContent('riset', { operation: 'create', input: research }, state.deps)).ok, true);
+    assert.deepEqual(state.paths, ['/', '/admin/riset', '/publikasi/row-id']);
+  }
+});
+
+test('article edit, unpublish and delete invalidate detail only after applied writes', async () => {
+  for (const operation of ['update', 'delete'] as const) {
+    const state = setup();
+    assert.equal((await mutateContent('riset', { operation, id: 'res-test', version,
+      input: { ...research, status: 'draft', file_asset_id: null, article_body: 'New text' } }, state.deps)).ok, true);
+    assert.deepEqual(state.paths, ['/', '/admin/riset', '/publikasi/row-id']);
+    const stale = setup({ missing: true });
+    assert.equal((await mutateContent('riset', { operation, id: 'res-test', version,
+      input: { ...research, file_asset_id: null } }, stale.deps)).ok, false);
+    assert.deepEqual(stale.paths, []);
   }
 });
 
