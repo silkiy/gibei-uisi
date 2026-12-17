@@ -31,12 +31,19 @@ const JSON_HEADERS = {
 
 type RequireAdmin = (supabaseClient?: SupabaseClient) => Promise<AdminUser>;
 type CreateSupabaseServerClient = () => Promise<SupabaseClient>;
-type RevalidatePath = (path: string) => void;
+type RevalidatePath = (path: string, type?: 'page') => void;
 
 export interface AssetUploadRouteDependencies {
   requireAdmin: RequireAdmin;
   createSupabaseServerClient: CreateSupabaseServerClient;
   revalidatePath: RevalidatePath;
+}
+
+function revalidateAssetViews(deps: AssetUploadRouteDependencies): void {
+  deps.revalidatePath('/');
+  // Conservative pattern invalidation also covers shared covers/files and
+  // partial-applied operations without adding a racy reference lookup.
+  deps.revalidatePath('/publikasi/[id]', 'page');
 }
 
 function jsonError(status: number, message: string): Response {
@@ -240,7 +247,7 @@ export async function handleAssetUpload(
   }
 
   let revalidationFailed = false;
-  try { deps.revalidatePath('/'); } catch { revalidationFailed = true; }
+  try { revalidateAssetViews(deps); } catch { revalidationFailed = true; }
   if (revalidationFailed) {
     return jsonPartial('Asset upload applied; revalidation failed.', {
       applied: true,
@@ -412,7 +419,7 @@ export async function handleAssetReplace(
 
     if (idAndKindMatch && currentStoragePath === newStoragePath) {
       let revalidationFailed = false;
-      try { deps.revalidatePath('/'); } catch { revalidationFailed = true; }
+      try { revalidateAssetViews(deps); } catch { revalidationFailed = true; }
       return jsonPartial('Asset replacement applied; verification incomplete; reconciliation required.', {
         applied: true,
         oldObjectRemoved: false,
@@ -438,7 +445,7 @@ export async function handleAssetReplace(
   const oldObjectRemoved = await removeStorageObject(supabase, oldStoragePath);
   let revalidationFailed = false;
   try {
-    deps.revalidatePath('/');
+    revalidateAssetViews(deps);
   } catch {
     revalidationFailed = true;
   }
@@ -512,7 +519,7 @@ export async function handleAssetDelete(
   const objectRemoved = await removeStorageObject(supabase, currentAsset.storagePath);
   let revalidationFailed = false;
   try {
-    deps.revalidatePath('/');
+    revalidateAssetViews(deps);
   } catch {
     revalidationFailed = true;
   }
