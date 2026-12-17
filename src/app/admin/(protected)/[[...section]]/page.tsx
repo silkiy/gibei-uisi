@@ -3,6 +3,10 @@ import { AdminAccessDenied, AdminShell } from '@/components/admin/AdminShell';
 import { logout } from '@/app/admin/login/actions';
 import { requireAdmin } from '@/lib/admin/auth';
 import { ADMIN_SECTIONS, isAdminSection, type AdminSectionId } from '@/lib/admin/contracts';
+import { DivisionsAdmin } from '@/components/admin/DivisionsAdmin';
+import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { DIVISION_COLUMNS, projectAdminDivision, type AdminDivision } from '@/lib/admin/divisions';
+import { EditorialSection } from '@/components/admin/EditorialSection';
 
 export default async function ProtectedAdminPage({
   params,
@@ -28,6 +32,16 @@ export default async function ProtectedAdminPage({
     : null;
   const title = currentSection?.title ?? 'Ringkasan';
   const headingId = `admin-${activeSection ?? 'home'}-title`;
+  let divisions: AdminDivision[] | null = null;
+  if (activeSection === 'divisi') {
+    try {
+      const client = await createSupabaseServerClient();
+      const { data, error } = await client.from('divisions').select(DIVISION_COLUMNS)
+        .order('sort_order').order('id');
+      if (error || !data) throw new Error('Unavailable');
+      divisions = data.map(projectAdminDivision);
+    } catch { /* Safe, visible failure instead of a misleading empty list. */ }
+  }
 
   return (
     <AdminShell activeSection={activeSection} logoutAction={logout}>
@@ -36,10 +50,13 @@ export default async function ProtectedAdminPage({
         <h2 id={headingId} className="mt-1 text-2xl font-semibold text-slate-950">
           {title}
         </h2>
-        <p className="mt-3 text-slate-600">
-          Shell admin terlindungi. Pengelolaan konten untuk bagian ini mengikuti slice Phase 3; belum
-          ada konten atau aksi publik yang diubah di Phase 1.
-        </p>
+        {activeSection === 'divisi' ? (
+          divisions ? <DivisionsAdmin divisions={divisions} /> :
+            <p role="alert" className="mt-4 text-red-800">Daftar divisi tidak dapat dimuat. Muat ulang halaman untuk mencoba lagi.</p>
+        ) : activeSection ? <EditorialSection section={activeSection} /> : <p className="mt-3 text-slate-600">
+          Pilih Divisi, Anggota Pengurus, Riset, atau Dokumentasi untuk mengelola konten.
+          Simpan sebagai draft terlebih dahulu, lalu terbitkan saat siap.
+        </p>}
       </section>
     </AdminShell>
   );

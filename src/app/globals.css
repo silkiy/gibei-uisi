@@ -110,7 +110,7 @@ button:disabled { cursor: not-allowed; }
 .publication-card h3 { font-size: 19px; font-weight: 750; line-height: 1.5; letter-spacing: -.5px; margin-bottom: 16px; }
 .publication-card > p { color: var(--muted); font-size: 13px; line-height: 1.85; margin-bottom: 28px; }
 .publication-footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 11px; }
-.publication-footer button { display: inline-flex; align-items: center; gap: 4px; padding: 8px 0; min-height: 44px; font-size: 11px; font-weight: 600; color: #526b7c; background: transparent; border: 0; }
+.publication-footer button, .publication-footer a { display: inline-flex; align-items: center; gap: 4px; padding: 8px 0; min-height: 44px; font-size: 11px; font-weight: 600; color: #526b7c; background: transparent; border: 0; }
 .publication-footer .icon { width: 16px; height: 16px; }
 .disclaimer { max-width: 650px; margin: 28px auto 0; font-size: 11px; line-height: 1.7; color: var(--muted); text-align: center; }
 .event-card { display: flex; flex-direction: column; padding: 28px; background: white; box-shadow: 0 2px 2px rgb(15 23 42 / 3%); }

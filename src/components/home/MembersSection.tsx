@@ -1,30 +1,8 @@
 import Image from 'next/image';
 import { Section, SectionHeading } from '@/components/site/Section';
+import { staticMembers, type MemberCard } from '@/lib/admin/public-content';
 
-const members = [
-  {
-    id: 'mem-ketua-umum',
-    name: 'Nama Ketua Umum',
-    role: 'Ketua Umum',
-  },
-  {
-    id: 'mem-wakil-ketua',
-    name: 'Nama Wakil Ketua',
-    role: 'Wakil Ketua',
-  },
-  {
-    id: 'mem-sekretaris',
-    name: 'Nama Sekretaris',
-    role: 'Sekretaris',
-  },
-  {
-    id: 'mem-bendahara',
-    name: 'Nama Bendahara',
-    role: 'Bendahara',
-  },
-] as const;
-
-export function MembersSection() {
+export function MembersSection({ members = staticMembers() }: { members?: MemberCard[] }) {
   return (
     <Section className="section members-section" id="pengurus" labelledBy="members-title">
       <SectionHeading
@@ -42,13 +20,14 @@ export function MembersSection() {
             <article className="member-card">
               <div className="member-photo">
                 <Image
-                  src="/images/gibei-mark.jpg"
-                  alt={`Foto contoh ${member.name}`}
+                  src={member.photo ? `/api/assets/${member.photo.id}` : '/images/gibei-mark.jpg'}
+                  alt={member.photo?.alt ?? `Foto contoh ${member.name}`}
+                  unoptimized={Boolean(member.photo)}
                   width={640}
                   height={800}
                   sizes="(max-width: 639px) calc(100vw - 40px), (max-width: 899px) 50vw, 300px"
                 />
-                <span className="member-photo-label">Foto ilustrasi</span>
+                {!member.photo && <span className="member-photo-label">Foto ilustrasi</span>}
               </div>
               <div className="member-info">
                 <h3>{member.name}</h3>
