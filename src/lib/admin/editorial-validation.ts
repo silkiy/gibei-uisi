@@ -5,7 +5,7 @@ export type ContentInput = Record<string, string | number | null>;
 export const CONTENT_TABLES = { pengurus: 'members', riset: 'research', dokumentasi: 'documentation' } as const;
 export const CONTENT_FIELDS = {
   pengurus: ['name', 'role', 'photo_asset_id', 'status', 'sort_order'],
-  riset: ['category', 'date', 'title', 'description', 'author', 'action_label', 'link_url', 'file_asset_id', 'cover_asset_id', 'status', 'sort_order'],
+  riset: ['category', 'date', 'title', 'description', 'author', 'action_label', 'link_url', 'file_asset_id', 'cover_asset_id', 'status', 'sort_order', 'article_body'],
   dokumentasi: ['image_asset_id', 'image_path', 'alt', 'caption', 'status', 'sort_order'],
 } as const;
 export const LEGACY_DOCUMENTATION_IMAGES = ['/images/hero-community-v3.png', '/images/hero-learning-v2.png'] as const;
@@ -17,6 +17,15 @@ export const isContentId = (value: unknown): value is string =>
 export const isPlainText = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.trim().length > 0 && value.length <= max &&
   !/[<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value);
+
+/** Plain article text is escaped at render time, not interpreted as markup. */
+export function parseArticleBody(value: unknown): string | null | false {
+  if (value === undefined || value === null) return null; // legacy records/forms
+  if (typeof value !== 'string' || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value)) return false;
+  const text = value.replace(/\r\n?/g, '\n'); // browser multipart normalizes newlines to CRLF
+  if (text.length > 100000 || Array.from(text).length > 50000) return false;
+  return text.trim() ? text : null;
+}
 
 export function safeHttpsUrl(value: unknown): string | null {
   if (typeof value !== 'string' || value.length > 2048 || !/^https:\/\//i.test(value) ||
@@ -51,6 +60,9 @@ export function parseContentInput(section: ContentSection, value: unknown): Cont
     result[key] = typeof id === 'string' && id !== '' ? id.toLowerCase() : null;
   }
   if (section === 'riset') {
+    const body = parseArticleBody(row.article_body);
+    if (body === false) return null;
+    result.article_body = body;
     if (!isValidDateOnly(row.date)) return null;
     result.date = row.date;
     const link = row.link_url;
