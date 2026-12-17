@@ -4,7 +4,7 @@
 **Plan:** `tasks/plan-admin-dashboard-v2.md`
 **Scope:** One admin; four sections; Supabase; draft→published; no review; preserve public markup/layout + titles + other sections.
 **Rules:** One task at a time; write failing test first where practical; acceptance + verification required; dependencies ordered; **S/M only; no task >5 files**; no implementation before plan approval; no remote DB; no secrets; no test weakened; no overwriting existing untracked work; inspect `git status` first.
-**Status:** Phase 1 implemented; **P1-01–P1-05 checked**, **P1-CP human review pending**. **P2-01–P2-03 implementation checked**; lifecycle/path ownership + persistent retry implemented and locally verified. **89/89 unit**, **103/103 pgTAP after fresh local reset**, real Auth/Storage/path-race/fresh-process recovery, actual Next HTTP authorization + 20 MiB upload/delete, lint, typecheck, build, public browser and audit passed. **P2-CP human review pending; P3 not started.** See `docs/phase2-review.md` and `docs/phase2-recovery.md`; no remote database changes.
+**Status:** Phase 1 implemented; **P1-01–P1-05 checked**, **P1-CP human review pending**. **P2 merged/reviewed by user via PR #87 (`b57d3ee`)**. **P3-01–P3-04 implementation and automated/local verification complete**; **P3-CP1/P3-CP2 human review pending**. Latest: **114/114 unit**, **103/103 pgTAP**, real local Auth/RLS/Storage, all four production browser CRUD/status/order/assets/CTA/caption/confirmation flows, actual Server Action authorization/CSRF replay, no-change/no-draft-leak/empty + real unavailable fallback, build/typecheck/lint/audit and full production public regression passed. See `docs/phase3-completion.md`. Local commits authorized, one file per commit; no remote database changes, push/merge or Phase 4 implementation.
 **Existing conflicts:** latest user scope is **one admin**; older untracked + historical drafts mention `review`, 3-admin, or broader sections; reconcile rather than silently canceling. `next-env.d.ts`, existing tasks, `src/lib/admin`, `supabase`, `tests`, `.github`, `docs/rebuild-v2.md`, PRD, and older `rebuild/website-v2` work are not blank slate. No remote/production apply; no secrets.
 
 ## Phase 1 — Foundation
@@ -109,50 +109,54 @@
 - [x] `pnpm lint` + `pnpm typecheck` + `pnpm build`; no regressions.
   **Latest:** **89/89 unit**, typecheck, build, full `pnpm test:ui` + axe/responsive/keyboard, global lint and `pnpm audit` passed. Generated agent runtime excluded from source lint scope; no rule/test suppressions. Earlier 66/66 entries above are historical.
 - [x] Isolated Supabase verification: fresh reset/migrations + **103/103 pgTAP**, real authenticated PNG/PDF upload/replace/delete, RLS, private/published serving, fault injection, path takeover, concurrent replace, fresh-process cleanup retry and actual Next HTTP tests passed. No service-role client, remote/production changes or `.env.local` edits.
-- [ ] Human review. P2-CP is not fully closed until the user reviews/merges; no Phase 3 work started.
+- [x] Human review/merge confirmed by user; PR #87 is in main at `b57d3ee`. Phase 3 authorized afterwards. Remote migrations are still not applied by this work.
 
 ## Phase 3 — Vertical slices per section
 
 ### P3-01 — Divisi
-- [ ] **Divisi CRUD + public rendering + revalidation + no-change.**
+- [x] **Divisi CRUD + public rendering + revalidation + no-change.**
   Admin list/form; create/edit/delete; `title`, `description`, `icon` (must match `IconName`; no HTML), `highlight`, `status`, `sort_order`; server validation + auth + RLS + forbidden keys; safe projection; `created_at`/`updated_at` server-controlled; `draft`/`published`; reorder; revalidate `/`. Public `DivisionsSection` reads `published` ordered + fallback; preserve markup/styles/anchor/heading/eyebrow/layout + `division-highlight`; `highlight` not hardcoded to `Strategy`; default 8 + Strategy highlight when seeded; section title/eyebrow not editable.
   **Acceptance:** admin add/edit/delete/order/publish/unpublish; invalid rejected; no mass assignment; draft no leak; published ordered; other section title/layout unchanged; no visual change when content unchanged; no regression in `.division-card` count + grid.
   **Verification:** unit + RLS + rendering + order + no-change + no-draft-leak; `pnpm lint`; `pnpm typecheck`; `pnpm build`; `pnpm test:ui`.
   **Dependencies:** P1-05; P1-04; P2 not required. **Scope:** M.
   **Files likely touched:** `src/app/admin/divisi/page.tsx`; `src/app/admin/divisi/actions.ts`; `src/components/admin/DivisionsAdmin.tsx`; `src/components/home/DivisionsSection.tsx`; `tests/unit/divisions.test.ts`.
+  **Evidence:** `docs/phase3-divisions.md` + `tasks/plan-phase3-divisions.md`; existing protected catch-all retained instead of creating a duplicate `/admin/divisi` page. Initial P3-01 run: **100/100 unit** (11 new division tests), **103/103 pgTAP**, real local Auth/RLS, admin browser CRUD/publish/order/highlight/confirmation, strict server validation, stale edit/delete guards, actual anonymous/non-admin/cross-origin action denial, 320/640/1440px + axe and exact post-CRUD public markup passed. Successful empty source does not resurrect fallback; unavailable source retains original static examples. Latest combined verification (including subsequent sections): **114/114 unit**, all production browser/public regression gates passed. **Human review pending.**
 
 ### P3-02 — Anggota Pengurus
-- [ ] **Members CRUD + optional photo + alt + ordering + published rendering.**
+- [x] **Members CRUD + optional photo + alt + ordering + published rendering.**
   Create/edit/delete; `name`, `role`, optional `photo_asset_id`, `status`, `sort_order`; photo alt from `assets.alt`; safe asset reference; required alt for informative photo; `alt=''` only decorative; optional photo; current placeholder fallback; don’t mark placeholders official; `member-photo-label` behavior verified; preserve member card markup + `Image` + grid + `sizes` + current fallback; section title/eyebrow/description/note/layout static; revalidate.
   **Acceptance:** admin add/edit/delete/reorder/publish/unpublish + upload/replace/remove photo; alt validated; only published; ordered; no draft/internal leak; no broken image; no visual change when content unchanged; no official claims.
   **Verification:** unit + RLS + upload + rendering + no-change + no-draft-leak; `pnpm lint`; `pnpm typecheck`; `pnpm build`; `pnpm test:ui`.
   **Dependencies:** P1-05; P1-04; P2. **Scope:** M.
   **Files likely touched:** `src/app/admin/pengurus/page.tsx`; `src/app/admin/pengurus/actions.ts`; `src/components/admin/MembersAdmin.tsx`; `src/components/home/MembersSection.tsx`; `tests/unit/members.test.ts`.
+  **Evidence:** Shared strict editorial actions/forms + existing P2 widget; optional informative photo upload/select/replace/detach, correct asset alt, illustration label only on placeholder, stale guards, status/order/revalidation, negative Auth/RLS/action replay and dev/production browser verified. Static section note and original member markup/layout preserved. See `docs/phase3-completion.md`.
 
 ### Checkpoint P3-CP1 — Divisi + Anggota Pengurus
-- [ ] Tests + `pnpm lint` + `pnpm typecheck` + `pnpm build`.
-- [ ] No-change; no-draft-leak; order + status; public unchanged; no regression.
+- [x] Tests + `pnpm lint` + `pnpm typecheck` + `pnpm build`.
+- [x] No-change; no-draft-leak; order + status; public unchanged; no regression.
 - [ ] Human review.
 
 ### P3-03 — Riset Terkini Mahasiswa
-- [ ] **Research CRUD + HTTPS/file CTA + optional cover + ordering + published rendering.**
+- [x] **Research CRUD + HTTPS/file CTA + optional cover + ordering + published rendering.**
   Create/edit/delete; `category`, `date` date-only valid, `title`, `description`, `author`, `action_label`, optional `link_url` **HTTPS only** or `file_asset_id` **PDF/slide/dokumen**, optional `cover_asset_id`, `status`, `sort_order`. Server validation + auth + RLS + safe projection. CTA active only when safe destination; no broken CTA; `action_label`; file terbit = version terunduh; optional cover rendered only if safe + layout-preserving; disabled appearance preserved when no destination; static **disclaimer** + section title + eyebrow + layout unchanged; no “Pratinjau konten” contradiction once safely replaced; revalidate.
   **Acceptance:** admin add/edit/delete/reorder/publish/unpublish; upload/replace/remove file + cover; HTTPS + file validation; no `javascript:`, `data:`, `http`, malformed URL; invalid date rejected; only published; ordered; no draft/internal leak; no invented content; no visual change when content unchanged.
   **Verification:** unit + RLS + upload + CTA + rendering + no-change + no-draft-leak; `pnpm lint`; `pnpm typecheck`; `pnpm build`; `pnpm test:ui`.
   **Dependencies:** P1-05; P1-04; P2. **Scope:** M.
   **Files likely touched:** `src/app/admin/riset/page.tsx`; `src/app/admin/riset/actions.ts`; `src/components/admin/ResearchAdmin.tsx`; `src/components/home/PublicationSection.tsx`; `tests/unit/research.test.ts`.
+  **Evidence:** Real date/strict HTTPS/exclusive destination/file-kind validation; upload/replace/detach file + cover; browser verifies current downloaded PDF bytes after replacement, safe HTTPS CTA, inactive CTA when absent and no preview contradiction for active content. Static disclaimer and seeded disabled layout preserved. All production gates in `docs/phase3-completion.md` passed.
 
 ### P3-04 — Foto & Dokumentasi Kegiatan GIBEI
-- [ ] **Documentation CRUD + image + alt + optional caption + ordering + published rendering.**
+- [x] **Documentation CRUD + image + alt + optional caption + ordering + published rendering.**
   Create/edit/delete; `image_asset_id` or safe `image_path`; `image_asset_id` for new uploads; required `alt`; optional `caption`; `status`; `sort_order`. Preserve `id="kegiatan"`; eyebrow **Dokumentasi**; title **Foto & Dokumentasi Kegiatan GIBEI**; description; no event model; no title/description event fields; no registration; no `event-card` conversion. Public `EventsSection` renders `published` ordered; `<figure>` + `Image fill` + `sizes` + `object-cover` + `aspect-[4/3]` + `4/3`; optional caption only if safe + layout-preserving; current two images fallback; no caption = no visual change; revalidate.
   **Acceptance:** admin add/edit/delete/reorder/publish/unpublish + upload/replace/remove image; alt required; caption optional; safe source; no draft leak; only published; no event; no visual change when content unchanged; current docs can map.
   **Verification:** unit + RLS + upload + rendering + no-change + no-draft-leak; `pnpm lint`; `pnpm typecheck`; `pnpm build`; `pnpm test:ui`; verify actual event test baseline + `.event-card` vs `<figure>` mismatch without weakening.
   **Dependencies:** P1-05; P1-04; P2. **Scope:** M.
   **Files likely touched:** `src/app/admin/dokumentasi/page.tsx`; `src/app/admin/dokumentasi/actions.ts`; `src/components/admin/DocumentationAdmin.tsx`; `src/components/home/EventsSection.tsx`; `tests/unit/documentation.test.ts`.
+  **Evidence:** Required upload/alt, safe legacy image preservation, image replacement, optional caption add/remove, required-image detach rejection, published/order/RLS/revalidation, no-change/no-draft-leak/empty and production browser verified. Browser explicitly asserts two seeded `figure`/`Image fill`/`object-cover` images and zero `.event-card`; no baseline test weakened or event model introduced.
 
 ### Checkpoint P3-CP2 — Riset + Dokumentasi
-- [ ] Tests + `pnpm lint` + `pnpm typecheck` + `pnpm build`.
-- [ ] No-change; no-draft-leak; disclaimer + section titles/layout static; no broken CTA; no event.
+- [x] Tests + `pnpm lint` + `pnpm typecheck` + `pnpm build`.
+- [x] No-change; no-draft-leak; disclaimer + section titles/layout static; no broken CTA; no event.
 - [ ] Human review.
 
 ## Phase 4 — Cross-section + final quality
