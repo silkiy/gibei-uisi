@@ -88,7 +88,7 @@ try {
     } else if (section === 'riset') {
       assert.deepEqual(await visitor.locator('.publication-card h3').allTextContents(), seedResearch.map((research) => research.title));
       assert.deepEqual(await visitor.locator('.publication-meta time').allTextContents(), ['28 Okt 2026', '24 Okt 2026', '19 Okt 2026']);
-      assert.equal(await visitor.locator('.publication-footer button:disabled').count(), 3);
+      assert.equal(await visitor.locator('.publication-footer a[href^="/publikasi/"]').count(), 3);
     } else {
       assert.deepEqual(await visitor.locator('#kegiatan figure img').evaluateAll((images) => images.map((image) => image.alt)), seedDocumentation.map((documentation) => documentation.alt));
       assert.equal(await visitor.locator('#kegiatan figure img[data-nimg=fill].object-cover').count(), 2);
@@ -128,6 +128,7 @@ try {
     assert.equal((await admin.from(table).select('id').eq(label, title)).data.length, 1, 'denied action replay must not duplicate content');
     await publicReload();
     assert.equal(await (section === 'dokumentasi' ? visitor.locator(anchor).getByRole('img', { name: title, exact: true }) : visitor.locator(anchor).getByText(title, { exact: true })).count(), 0);
+    await openAdminEditors(page);
     const edit = row().getByRole('form', { name: `Edit ${title}`, exact: true });
     await edit.getByLabel('Status', { exact: true }).selectOption('published');
     await submit(edit.getByRole('button', { name: 'Simpan perubahan', exact: true }), section);
@@ -154,7 +155,11 @@ try {
     } else if (section === 'riset') {
       const card = visitor.locator('.publication-card').filter({ has: visitor.getByRole('heading', { name: title, exact: true }) });
       assert.equal(await visitor.locator('.publication-card').first().locator('h3').textContent(), title);
-      const href = await card.getByRole('link', { name: 'Unduh riset contoh' }).getAttribute('href');
+      const articleHref = await card.getByRole('link', { name: 'Baca selengkapnya' }).getAttribute('href');
+      assert.equal(articleHref, `/publikasi/${entry.data.id}`);
+      const detail = await publicContext.newPage();
+      await detail.goto(`${base}${articleHref}`, { waitUntil: 'networkidle' });
+      const href = await detail.getByRole('link', { name: 'Unduh riset contoh', exact: true }).getAttribute('href');
       assert.match(href, /^\/api\/assets\//);
       assert.equal(await visitor.locator('#publikasi .preview-label').count(), 0);
       const original = await fetch(`${base}${href}`);
@@ -164,6 +169,8 @@ try {
       await upload(row(), 'File riset', Buffer.from('%PDF-1.4\nreplaced\n%%EOF\n'), 'updated.pdf', 'application/pdf');
       assert.match(await (await fetch(`${base}${href}`)).text(), /replaced/, 'published download follows replacement');
       await upload(row(), 'Sampul riset');
+      await detail.reload({ waitUntil: 'networkidle' });
+      assert.equal(await detail.locator('article img').count(), 1, 'detail follows cover replacement');
       await row().getByRole('button', { name: 'Lepaskan file riset', exact: true }).click();
       await row().getByRole('button', { name: 'Lepaskan sampul riset', exact: true }).click();
       await edit.getByLabel('Tautan HTTPS (opsional)', { exact: true }).fill('http://example.com/unsafe');
@@ -172,12 +179,17 @@ try {
       await edit.getByLabel('Tautan HTTPS (opsional)', { exact: true }).fill('https://example.com/research');
       await submit(edit.getByRole('button', { name: 'Simpan perubahan', exact: true }), section);
       await publicReload();
-      assert.equal(await card.getByRole('link').getAttribute('href'), 'https://example.com/research');
+      assert.equal(await card.getByRole('link').getAttribute('href'), articleHref);
+      await detail.reload({ waitUntil: 'networkidle' });
+      assert.equal(await detail.getByRole('link', { name: 'Unduh riset contoh', exact: true }).getAttribute('href'), 'https://example.com/research');
       assert.equal(await card.locator('img').count(), 0);
       await edit.getByLabel('Tautan HTTPS (opsional)', { exact: true }).fill('');
       await submit(edit.getByRole('button', { name: 'Simpan perubahan', exact: true }), section);
       await publicReload();
-      assert.equal(await card.getByRole('button', { name: 'Unduh riset contoh' }).isDisabled(), true);
+      assert.equal(await card.getByRole('link', { name: 'Baca selengkapnya' }).getAttribute('href'), articleHref);
+      await detail.reload({ waitUntil: 'networkidle' });
+      assert.equal(await detail.getByRole('heading', { name: 'Lampiran & sumber' }).count(), 0, 'absent attachment never produces a fake action');
+      await detail.close();
       assert.match(await visitor.locator('#disclaimer').textContent(), /bukan\s+merupakan anjuran transaksi investasi/);
     } else {
       const image = visitor.getByRole('img', { name: title, exact: true });
