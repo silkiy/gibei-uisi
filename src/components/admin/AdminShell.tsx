@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { ADMIN_SECTIONS, type AdminSectionId } from '@/lib/admin/contracts';
+import './admin.css';
+import { StatusPage } from '@/components/site/StatusPage';
 
 interface AdminShellProps {
   activeSection: AdminSectionId | null;
@@ -10,36 +12,32 @@ interface AdminShellProps {
 
 export function AdminAccessDenied() {
   return (
-    <main id="admin-main" className="mx-auto max-w-lg px-4 py-12">
-      <h1 className="text-2xl font-semibold text-slate-950">Akses ditolak</h1>
-      <p className="mt-3 text-slate-600">Admin access denied.</p>
-      <Link
-        href="/admin/login"
-        className="mt-6 inline-block rounded-md border border-slate-300 px-4 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
-      >
-        Kembali ke login
-      </Link>
-    </main>
+    <StatusPage
+      admin
+      title="Akses ditolak"
+      message="Halaman ini hanya dapat diakses oleh admin yang berwenang. Silakan masuk menggunakan akun admin yang aktif."
+      note="Jika Anda memerlukan akses, hubungi pengelola akun GIBEI UISI."
+      primaryHref="/admin/login"
+      primaryLabel="Masuk ke admin"
+    />
   );
 }
 
 export function AdminShell({ activeSection, children, logoutAction }: AdminShellProps) {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="admin-workspace">
       <a
         href="#admin-main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:outline focus:outline-2 focus:outline-offset-2 focus:outline-slate-900"
       >
         Langsung ke konten admin
       </a>
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">GIBEI UISI</p>
-            <h1 className="text-lg font-semibold text-slate-950">Admin Dashboard</h1>
+      <header className="admin-sidebar">
+          <div className="admin-identity">
+            <Link href="/admin" className="admin-wordmark" aria-label="GIBEI UISI: ringkasan admin">GIBEI{' '}<span>UISI</span></Link>
+            <h1>Admin Dashboard</h1>
           </div>
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <nav aria-label="Menu admin" className="flex flex-wrap gap-2">
+            <nav aria-label="Menu admin" className="admin-navigation">
               {ADMIN_SECTIONS.map((section) => {
                 const current = activeSection === section.id;
                 return (
@@ -47,27 +45,27 @@ export function AdminShell({ activeSection, children, logoutAction }: AdminShell
                     key={section.id}
                     href={section.href}
                     aria-current={current ? 'page' : undefined}
-                    className={`rounded-md px-3 py-2 text-sm font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 ${
-                      current ? 'bg-slate-900 text-white' : 'text-slate-700 hover:bg-slate-100'
-                    }`}
+                    className="admin-nav-link"
                   >
                     {section.label}
                   </Link>
                 );
               })}
             </nav>
-            <form action={logoutAction}>
+            <div className="admin-sidebar-footer">
+              <p>Kelola konten beranda.<br />Draft hanya terlihat oleh admin.</p>
+            <form action={logoutAction} className="admin-logout">
               <button
                 type="submit"
-                className="rounded-md border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800 hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+                className="admin-logout-button"
               >
                 Keluar
               </button>
             </form>
-          </div>
-        </div>
+            </div>
       </header>
-      <main id="admin-main" tabIndex={-1} className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+      <main id="admin-main" tabIndex={-1} className="admin-main">
+        <div className="admin-topbar"><span>Ruang pengelolaan konten</span><Link href="/" target="_blank" rel="noopener noreferrer">Lihat beranda <span className="sr-only">(tab baru)</span></Link></div>
         {children}
       </main>
     </div>
