@@ -1,34 +1,46 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
+import Link from 'next/link';
 import { login, type AdminActionState } from './actions';
+import styles from './login.module.css';
 
 const initialState: AdminActionState = {};
 
 export default function AdminLoginPage() {
   const [state, formAction, isPending] = useActionState(login, initialState);
+  const [email, setEmail] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-12">
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">GIBEI UISI</p>
-        <h1 className="mt-1 text-2xl font-semibold text-slate-950">Admin login</h1>
-        <p className="mt-2 text-sm text-slate-600">Masuk dengan akun admin aktif. Tidak ada public signup.</p>
+    <main className={styles.page}>
+      <div className={styles.layout}>
+      <div className={styles.intro}>
+        <Link href="/" className={styles.wordmark} aria-label="GIBEI UISI: kembali ke beranda">GIBEI{' '}<span>UISI</span></Link>
+        <p className={styles.statement}>Kelola konten<br />beranda GIBEI.</p>
+        <p className={styles.description}>Divisi, pengurus, riset, dan dokumentasi dalam satu ruang pengelolaan.</p>
+        <Link href="/" className={styles.backLink}>Kembali ke beranda</Link>
+      </div>
+      <section className={styles.panel} aria-labelledby="admin-login-title">
+        <h1 id="admin-login-title">Masuk ke admin</h1>
+        <p className={styles.description}>Gunakan akun admin yang sudah diaktifkan untuk melanjutkan.</p>
 
         {state.error ? (
-          <div role="alert" className="mt-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800">
+          <div id="admin-login-error" role="alert" className={styles.error}>
             {state.error}
           </div>
         ) : null}
         {state.success ? (
-          <div role="status" className="mt-4 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+          <div role="status" className={styles.success}>
             {state.success}
           </div>
         ) : null}
 
-        <form action={formAction} className="mt-6 space-y-4">
+        <form action={formAction} aria-busy={isPending}>
+          <fieldset disabled={isPending}>
+          <legend className="sr-only">Kredensial admin</legend>
           <div>
-            <label htmlFor="admin-email" className="block text-sm font-medium text-slate-800">
+            <label htmlFor="admin-email">
               Email
             </label>
             <input
@@ -38,31 +50,40 @@ export default function AdminLoginPage() {
               autoComplete="email"
               required
               maxLength={254}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              aria-describedby={state.error ? 'admin-login-error' : undefined}
             />
           </div>
           <div>
-            <label htmlFor="admin-password" className="block text-sm font-medium text-slate-800">
+            <label htmlFor="admin-password">
               Password
             </label>
-            <input
+            <div className={styles.passwordField}><input
               id="admin-password"
               name="password"
-              type="password"
+              type={showPassword ? 'text' : 'password'}
               autoComplete="current-password"
               required
               maxLength={1024}
-              className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2 text-slate-950 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900"
+              aria-describedby={state.error ? 'admin-login-error' : undefined}
             />
+            <button type="button" className={styles.visibilityButton}
+              aria-controls="admin-password" aria-pressed={showPassword}
+              aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+              onClick={() => setShowPassword((visible) => !visible)}>{showPassword ? 'Sembunyikan' : 'Tampilkan'}</button></div>
           </div>
           <button
             type="submit"
             disabled={isPending}
-            className="w-full rounded-md bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+            className={styles.submit}
           >
             {isPending ? 'Memproses...' : 'Masuk'}
           </button>
+          </fieldset>
         </form>
+        <p className={styles.accessNote}>Akses khusus pengelola. Tidak ada pendaftaran akun publik.</p>
+      </section>
       </div>
     </main>
   );
