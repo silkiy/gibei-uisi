@@ -95,6 +95,7 @@ try {
   await publicPage.reload({ waitUntil: 'networkidle' });
   assert.equal(await cards().filter({ hasText: title }).count(), 0, 'draft never rendered');
 
+  await openAdminEditors(page);
   const edit = row().getByRole('form', { name: `Edit ${title}`, exact: true });
   await edit.getByLabel('Status', { exact: true }).selectOption('published');
   await edit.getByLabel('Sorot kartu divisi', { exact: true }).check();
