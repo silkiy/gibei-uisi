@@ -5,7 +5,7 @@ import { staticResearch, type ResearchCard } from '@/lib/admin/public-content';
 
 const dateFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export function PublicationSection({ publications = staticResearch() }: { publications?: ResearchCard[] }) {
-  const available = publications.some((publication) => publication.href !== null);
+  const available = publications.some((publication) => publication.articleHref !== null);
   return (
     <Section id="publikasi" labelledBy="publications-title">
       <SectionHeading
@@ -16,7 +16,7 @@ export function PublicationSection({ publications = staticResearch() }: { public
         aside={available ? undefined : <span className="preview-label">Pratinjau konten</span>}
       />
       <p className="section-note" id="publication-note">
-        {available ? 'Materi dengan tautan dapat dibuka atau diunduh. Materi tanpa tautan belum tersedia untuk dibuka.' : 'Contoh publikasi untuk pratinjau. Materi resmi akan tersedia setelah diterbitkan.'}
+        {available ? 'Baca publikasi selengkapnya. Lampiran atau tautan sumber tersedia di halaman detail jika disertakan.' : 'Contoh publikasi untuk pratinjau. Materi resmi akan tersedia setelah diterbitkan.'}
       </p>
       <div className="publications-grid">
         {publications.map((publication) => (
@@ -32,8 +32,8 @@ export function PublicationSection({ publications = staticResearch() }: { public
             <p>{publication.description}</p>
             <div className="publication-footer">
               <span>{publication.author}</span>
-              {publication.href ? <a href={publication.href}>
-                {publication.actionLabel}
+              {publication.articleHref ? <a href={publication.articleHref}>
+                Baca selengkapnya
                 <Icon name="arrow" />
               </a> : <button type="button" disabled aria-describedby="publication-note">
                 {publication.actionLabel}
