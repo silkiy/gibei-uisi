@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState, useId, useRef, useState, type ReactNode } from 'react';
+import { startTransition, useActionState, useId, useRef, useState, type ReactNode } from 'react';
 import { saveContent, deleteContent } from '@/app/admin/(protected)/_actions/content';
 import { contentLabel, type ContentRecord, type ContentResult } from '@/lib/admin/editorial-records';
 import type { ContentSection } from '@/lib/admin/editorial-validation';
@@ -22,12 +22,20 @@ export function ContentSaveForm({ section, record, onResult, children }: {
   section: ContentSection; record?: ContentRecord; onResult: (result: ContentResult) => void; children: ReactNode;
 }) {
   const statusId = useId(), orderId = useId();
+  const formRef = useRef<HTMLFormElement>(null);
   const [state, submit, pending] = useActionState(async (previous: ContentResult, form: FormData) => {
     const result = await saveContent(section, record?.id ?? null, record?.version ?? null, previous, form);
+    if (result.ok && !record) formRef.current?.reset();
     onResult(result);
     return result;
   }, initial);
-  return <form action={submit} aria-label={record ? `Edit ${contentLabel(record)}` : `Tambah ${section}`} className="space-y-4">
+  return <form ref={formRef} action={submit} onSubmit={(event) => {
+    // Preserve uncontrolled fields on rejected actions; clear only applied creates.
+    event.preventDefault();
+    if (pending) return;
+    const form = new FormData(event.currentTarget);
+    startTransition(() => submit(form));
+  }} aria-label={record ? `Edit ${contentLabel(record)}` : `Tambah ${section}`} className="space-y-4">
     <fieldset disabled={pending} className="space-y-4">
       <legend className="sr-only">{record ? 'Edit konten' : 'Tambah konten'}</legend>
       {children}

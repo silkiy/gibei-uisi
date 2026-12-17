@@ -69,6 +69,7 @@ button:disabled { cursor: not-allowed; }
 .statistics > div:nth-child(2) dd { color: var(--brand); }
 .statistics > div:last-child dd { color: var(--success); }
 .section { padding: 64px 0; border-top: 1px solid var(--line); }
+#divisi, #pengurus, #publikasi, #kegiatan { overflow-wrap: anywhere; }
 .hero, .section { min-height: calc(100vh - var(--header-offset)); min-height: calc(100dvh - var(--header-offset)); display: flex; align-items: center; }
 .section-tinted { background: var(--surface); }
 .section-heading { max-width: 720px; margin: 0 auto 40px; text-align: center; }
