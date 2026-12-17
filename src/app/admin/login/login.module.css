@@ -1,0 +1,47 @@
+/* Same blue, ink and radius scale as the protected admin workspace.
+   Module selectors keep the login surface independent of public resets. */
+.page {
+  min-height: 100dvh;
+  display: grid;
+  align-items: center;
+  padding: 40px 20px;
+  background: #f3f6f8;
+  color: #152e40;
+}
+.page ::selection { background: #cbe8f7; color: #123b54; }
+.page :focus-visible { outline: 3px solid #007bb5; outline-offset: 4px; }
+.layout { width: min(100%, 920px); margin-inline: auto; display: grid; gap: 32px; align-items: center; }
+.wordmark { display: inline-flex; align-items: baseline; gap: 8px; color: #006194; font-size: 28px; font-weight: 800; letter-spacing: -.04em; }
+.wordmark span { color: #526575; font-size: 14px; font-weight: 600; letter-spacing: .02em; }
+.statement { margin-top: 24px; color: #152e40; font-family: var(--font-jakarta), Arial, sans-serif; font-size: clamp(26px, 3.5vw, 40px); font-weight: 650; line-height: 1.2; letter-spacing: -.03em; }
+.description { margin-top: 12px; color: #526575; font-size: 14px; line-height: 1.7; max-width: 36ch; }
+.backLink { display: inline-block; margin-top: 20px; padding-block: 8px; color: #005884; font-size: 13px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+.panel { min-width: 0; padding: 28px 24px; border: 1px solid #dbe4eb; border-radius: 12px; background: #fff; }
+.panel h1 { margin: 0; color: #152e40; font-size: 25px; font-weight: 700; letter-spacing: -.03em; line-height: 1.25; }
+.panel form { margin-top: 28px; }
+.panel fieldset { display: grid; gap: 20px; min-width: 0; padding: 0; border: 0; }
+.panel label { display: block; color: #2f495c; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.panel input { display: block; width: 100%; min-width: 0; min-height: 48px; padding: 11px 12px; border: 1px solid #a9bbc8; border-radius: 8px; background: #fff; color: #152e40; font-size: 16px; line-height: 1.5; }
+.panel input:disabled { background: #f3f6f8; }
+.passwordField { position: relative; }
+.passwordField input { padding-right: 112px; }
+.visibilityButton { position: absolute; inset: 3px 4px 3px auto; min-height: 42px; padding-inline: 8px; background: #fff; color: #005884; border: 0; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.visibilityButton:hover { background: #edf5fa; }
+.submit { width: 100%; min-height: 48px; padding: 12px 20px; border: 1px solid #006194; border-radius: 8px; background: #006194; color: #fff; font-size: 14px; font-weight: 650; cursor: pointer; }
+.submit:hover:not(:disabled) { background: #004f7b; border-color: #004f7b; }
+.submit:disabled, .visibilityButton:disabled { cursor: wait; opacity: .65; }
+.error, .success { margin-top: 20px; padding: 12px 14px; border-radius: 8px; font-size: 14px; overflow-wrap: anywhere; }
+.error { border: 1px solid #edc6ca; background: #fff3f4; color: #982430; }
+.success { border: 1px solid #b9d9cb; background: #eff8f3; color: #236245; }
+.accessNote { margin-top: 24px; border-top: 1px solid #dbe4eb; padding-top: 20px; color: #526575; font-size: 12px; line-height: 1.7; }
+@media (min-width: 768px) {
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 64px; }
+  .panel { padding: 40px 36px; }
+  .statement { margin-top: 40px; }
+  .backLink { margin-top: 32px; }
+}
+@media (max-width: 479px) {
+  .page { padding-block: 24px; }
+  .statement { font-size: 26px; margin-top: 16px; }
+  .panel { padding: 24px 20px; }
+}
