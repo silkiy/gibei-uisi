@@ -210,7 +210,10 @@ function makeDeps(supabase: SupabaseClient, revalidated: string[] = [], adminErr
       return { id: 'admin-id', isActive: true, createdAt: '2026-12-11T00:00:00.000Z' };
     },
     async createSupabaseServerClient() { return supabase; },
-    revalidatePath(path: string) { revalidated.push(path); },
+    revalidatePath(path: string, type?: 'page') {
+      if (path === '/publikasi/[id]') assert.equal(type, 'page');
+      revalidated.push(path);
+    },
   };
 }
 
@@ -248,7 +251,7 @@ test('safe replace checks references + kind + strict keys; preserves id + kind +
   assert.equal(update.title, 'Judul baru');
   assert.equal(update.size_bytes, PNG.byteLength);
   assert.deepEqual(calls.removes, [[oldPath]]);
-  assert.deepEqual(revalidated, ['/']);
+  assert.deepEqual(revalidated, ['/', '/publikasi/[id]']);
 });
 
 test('replace rejects unknown keys + kind/client server fields + invalid + oversized + SVG/HTML/exec + wrong kind + unsafe names', async () => {
@@ -372,7 +375,7 @@ test('safe delete blocks referenced + draft + published + storage refs; unrefere
   assert.equal(response.status, 200);
   assert.deepEqual(calls.deletes, [id]);
   assert.deepEqual(calls.removes, [[oldPath]]);
-  assert.deepEqual(revalidated, ['/']);
+  assert.deepEqual(revalidated, ['/', '/publikasi/[id]']);
 
   const deleteFailed = makeManageSupabase({ failDelete: true });
   const deleteResponse = await handleAssetDelete(new Request('http://127.0.0.1', { method: 'DELETE' }), id, makeDeps(deleteFailed.supabase));
