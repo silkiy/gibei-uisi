@@ -4,7 +4,7 @@
 **Plan:** `tasks/plan-admin-dashboard-v2.md`
 **Scope:** One admin; four sections; Supabase; draft→published; no review; preserve public markup/layout + titles + other sections.
 **Rules:** One task at a time; write failing test first where practical; acceptance + verification required; dependencies ordered; **S/M only; no task >5 files**; no implementation before plan approval; no remote DB; no secrets; no test weakened; no overwriting existing untracked work; inspect `git status` first.
-**Status:** Phase 1 implemented; **P1-01–P1-05 checked**, **P1-CP human review pending**. **P2 merged/reviewed by user via PR #87 (`b57d3ee`)**. **P3-01–P3-04 implementation and automated/local verification complete**; **P3-CP1/P3-CP2 human review pending**. Latest: **114/114 unit**, **103/103 pgTAP**, real local Auth/RLS/Storage, all four production browser CRUD/status/order/assets/CTA/caption/confirmation flows, actual Server Action authorization/CSRF replay, no-change/no-draft-leak/empty + real unavailable fallback, build/typecheck/lint/audit and full production public regression passed. See `docs/phase3-completion.md`. Local commits authorized, one file per commit; no remote database changes, push/merge or Phase 4 implementation.
+**Status:** P1–P3, admin UI refinement dan artikel publikasi sudah digabung hingga PR #91 (`a05a3d7`). Engineering/verifikasi lokal Fase 4 selesai: **130/130 unit**, **146/146 pgTAP**, build/typecheck/lint/audit, production browser/regresi dan outage/retry lulus. Urutan per konten dipertahankan. Hasil audit historis: `docs/phase4-admin-audit.md`; hardening dan batas hosted: `docs/phase4-hardening.md`; panduan operator: `docs/admin-dashboard.md`. Human review akhir/deployment tetap terpisah; jangan mengklaim hook aktif pada paket hosted yang tidak mendukungnya. Tidak ada remote DB, push/merge, role baru atau redesign UI.
 **Existing conflicts:** latest user scope is **one admin**; older untracked + historical drafts mention `review`, 3-admin, or broader sections; reconcile rather than silently canceling. `next-env.d.ts`, existing tasks, `src/lib/admin`, `supabase`, `tests`, `.github`, `docs/rebuild-v2.md`, PRD, and older `rebuild/website-v2` work are not blank slate. No remote/production apply; no secrets.
 
 ## Phase 1 — Foundation
@@ -161,28 +161,57 @@
 
 ## Phase 4 — Cross-section + final quality
 
-- [ ] **P4-01 Cross-section contract + draft/published + order + validation + revalidation + safe rendering.**
-  Confirm shared server validation; no mass assignment; only admin can set `status` + `sort_order`; server-controlled `id`, `created_at`, `updated_at`, `owner_admin_id`, `is_public`, `storage_path`, etc.; no `review`; no extra roles; `PublishStatus` only `draft|published`; `sort_order` integer + reorder transaction + deterministic secondary key; `updated_at`; `revalidatePath('/')`; safe public projections; no draft leak; safe fallback matching approved DB empty/unavailable policy; no accidental overwrite of admin-published content; no-change; all four sections; other sections + section titles + layout static.
+**Keputusan pengguna setelah PR #91:** Urutan tetap disimpan per konten dengan
+`updated_at` sebagai pemeriksaan versi dan secondary sort ID; tidak menambahkan
+bulk reorder transaction. Strategy melakukan publikasi melalui Riset dengan satu
+admin aktif, bukan role baru. Audit/panduan tidak mengubah alur tersebut.
+
+- [x] **P4-01 Cross-section contract + draft/published + order + validation + revalidation + safe rendering.**
+  Confirm shared server validation; no mass assignment; only admin can set `status` + `sort_order`; server-controlled `id`, `created_at`, `updated_at`, `owner_admin_id`, `is_public`, `storage_path`, etc.; no `review`; no extra roles; `PublishStatus` only `draft|published`; `sort_order` integer + per-record version-checked update + deterministic secondary ID; no bulk reorder transaction (keputusan pengguna); `updated_at`; `revalidatePath('/')`; safe public projections; no draft leak; safe fallback matching approved DB empty/unavailable policy; no accidental overwrite of admin-published content; no-change; all four sections; other sections + section titles + layout static.
   **Acceptance:** cross-section tests prove draft→published, publish/unpublish, edit, delete, reorder, asset replace trigger revalidation; invalid fields rejected; no forbidden keys; no role escalation; no mass assignment; only published rendered; safe fallback; no visual regression.
   **Verification:** `node --test "tests/unit/*.test.ts"`; targeted Playwright; `pnpm lint`; `pnpm typecheck`; `pnpm build`; `pnpm test:ui`.
   **Dependencies:** P3-01; P3-02; P3-03; P3-04. **Scope:** M.
   **Files likely touched:** `src/lib/admin/contracts.ts`; `src/lib/admin/validation.ts`; `tests/unit`; `tests/browser`.
+  **Bukti audit:** 124 unit, API/RLS dan production browser empat menu/artikel,
+  stale guards, invalidasi/aset, empty/no-draft-leak, keyboard/responsive/axe
+  serta full homepage lulus. Typecheck lulus; build publikasi dipakai ulang
+  setelah kecocokan seluruh source app/package/lock/config dengan merge
+  diverifikasi (hanya CRLF/LF diabaikan). Tidak ada kode/UI baru atau tes
+  dilemahkan. Temuan SEC-01–03 ditindaklanjuti pada hardening lokal di bawah;
+  persyaratan hosted dan penerimaan akhir tetap terpisah.
 
-- [ ] **P4-02 Security + authorization + hardening + a11y + responsive + full regression.**
+- [x] **P4-02 Security + authorization + hardening + a11y + responsive + full regression (lokal).**
   Apply security hardening: auth on every page + mutation + route + RLS; no service-role client; no secrets; server validation; injection + XSS + CSRF; safe upload + signature + size + MIME + name + alt; safe delete; no private/draft leak; no own crypto; no mass assignment; no open redirects except verified HTTPS CTA; rate-limit verification if available; no weakening checks. Admin + public accessibility + keyboard + focus + labels + error/success + confirmation; responsive 320px + wider + 200% zoom; public no-change + no regressions + existing test baseline.
   **Acceptance:** negative auth + RLS + upload + injection + XSS + CSRF + secrets + least privilege tests; a11y + responsive admin + public; no test weakened; no check disabled; honest report of anything unverified.
   **Verification:** `pnpm lint`; `pnpm typecheck`; `pnpm build`; `node --test "tests/unit/*.test.ts"`; `pnpm test:ui`; targeted security tests; `supabase test db`; secret scan; `git diff`; `git status`.
   **Dependencies:** P1; P2; P4-01. **Scope:** M.
   **Files likely touched:** `src/lib/admin`; `src/app/admin`; `src/app/api`; `tests/unit`; `tests/browser`. *(Verification checkpoint; avoid task >5 actual files.)*
+  **Audit dan tindak lanjut:** setelah audit SEC-01–03, pengguna mengizinkan
+  seluruh hardening lokal. Header/CSP nonce, cookie HttpOnly server-only,
+  parser login ketat dan hook account cooldown PostgreSQL diimplementasikan.
+  SQL kini 146 assertion; recovery lokal/expiry/replay/cooldown concurrent dan
+  lintas proses lulus. Runtime production header/cookie/refresh/logout/CSP
+  lulus; seluruh regresi serial dan outage/retry final lulus. Fresh-context
+  review tidak menemukan masalah konkret; lintas model dilewati atas pilihan
+  pengguna. Detail: `docs/phase4-hardening.md`.
+  Hosted hook mensyaratkan Teams/Enterprise; aktivasi, HTTPS/CDN/SMTP belum diterapkan.
 
-- [ ] **P4-03 Admin guide + safe one-admin bootstrap + reset + seed + env + conflicts + revalidation.**
+- [x] **P4-03 Admin guide + safe one-admin bootstrap + reset + seed + env + conflicts + revalidation (lokal; batas hosted dilaporkan).**
   Clean start; `.env` placeholders only; isolated migration; `supabase db reset`; safe seed; create one Supabase Auth admin + `admins` row **without password in repo/log**; verify no other active admin; password reset owner + process; reset/revalidate; login/logout; per-section guide incl Dokumentasi; upload + alt + caption; link/file for research; draft/published; order; replace/delete; safe backup/restore; conflicts vs older untracked + rebuild-v2 + PRD; don’t modify old plans; no remote/production apply; no secrets.
   **Acceptance:** another admin can follow docs; no secret; safe account creation; reset; seed; migration; env; revalidation; per-section; out-of-scope; honest verification status; no claims runtime DB checked without evidence.
   **Verification:** docs checklist; clean isolated `supabase db reset` + `supabase db reset` rerun; `pnpm lint`; `pnpm typecheck`; `pnpm build`.
   **Dependencies:** P4-01; P4-02. **Scope:** S.
   **Files likely touched:** `docs/admin-dashboard.md`; `.env.example`; `README.md`. *(SQL safe bootstrap as appendix in docs, not secret; don’t overwrite migration.)*
+  **Bukti:** panduan empat menu, Urutan, artikel, aset, invalidasi,
+  bootstrap UUID berpengaman, password/recovery, backup/restore dan konflik
+  ditulis. Fresh stack terpisah pada port 55521/55522: reset+146 SQL untuk lima
+  migrasi diulang dua kali; SQL bootstrap yang diekstrak dari panduan diuji menerima owner yang
+  sama, menolak UUID tidak ada/admin kedua, lalu rollback seluruh fixture.
+  Email recovery capture lokal, expiry/replay/password baru dan penolakan password
+  lama diuji lewat provider sungguhan; email/restore hosted belum diuji. Stack review
+  55421/55422 tidak di-reset; migrasi tambahan diterapkan lokal tanpa mengubah konten/admin.
 
-- [ ] **P4-04 Final full verification + code review + scope audit + honest report.**
+- [x] **P4-04 Final full verification + code review + scope audit + honest report (lokal).**
   Run full relevant checks against current code; inspect diff; verify no orthogonal changes; no test weakened; no generated `next-env.d.ts` change included unless separately agreed; no secrets; no remote; no production; no public change; all acceptance criteria; conflicts; what ran + what didn’t + failures + unverified runtime/DB + environment limitations. Use `code-review-and-quality`, `security-and-hardening`, `frontend-ui-engineering`, `api-and-interface-design`, `test-driven-development`, `doubt-driven-development`.
   **Acceptance:** full verification passes in available env; if check cannot run, exact reason + what remains unverified; no false “done”; plan/spec updated if decisions change; user review.
   **Verification:** `pnpm lint`; `pnpm typecheck`; `pnpm build`; `node --test "tests/unit/*.test.ts"`; `pnpm test:ui`; relevant Supabase tests; `git diff --check`; `git status`.
@@ -190,6 +219,6 @@
   **Files likely touched:** None up front; inspect `git diff` + `git status`; any fix requires a specific verified task, not an unscoped rewrite.
 
 ### Checkpoint P4-CP / Final
-- [ ] All acceptance criteria met or explicitly reported unverified.
-- [ ] Four sections complete; scope discipline; no test weakened; no regressions; public unchanged; one admin; no review.
+- [x] All local acceptance criteria met; hosted/deployment limitations explicitly reported unverified.
+- [x] Four sections complete; scope discipline; no test weakened; no regressions; public layout/content unchanged; one admin; no review queue.
 - [ ] Full checks + human review.

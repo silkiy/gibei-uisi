@@ -8,7 +8,7 @@ serta font dan logo lokal. Implementasi aktif berada di `main`.
 
 | Branch | Isi dan kegunaan |
 | --- | --- |
-| `main` | Baseline aktif: beranda publik, admin dashboard Phase 1–2, dan Sprint 2 clean-code sudah digabung. |
+| `main` | Beranda publik, CRUD empat menu admin, aset privat, dan detail artikel publikasi sudah digabung; audit Fase 4 terpisah. |
 | `demo/website-v1` | Snapshot seluruh kode demo v1 pada commit `ec4f8de`. |
 | `rebuild/website-v2` | Histori rebuild v2 sebelum penggabungan ke `main`. |
 
@@ -31,8 +31,9 @@ pnpm dev
 
 Buka http://127.0.0.1:3000. Beranda publik dapat dibuka tanpa akun; halaman
 `/admin` memerlukan environment Supabase dan satu akun admin. Statistik,
-publikasi, agenda, dan mitra ilustrasi diberi label contoh; tombol yang menunggu
-konten resmi belum aktif.
+publikasi dan mitra ilustrasi diberi label contoh. Publikasi published membuka
+halaman artikel internal; contoh fallback ketika sumber data terputus tetap
+memakai tombol nonaktif.
 
 Script development dan build memakai Webpack karena worker PostCSS Turbopack
 gagal dijalankan pada mesin Windows ini. Framework tetap Next.js App Router.
@@ -50,6 +51,7 @@ pnpm start
 - `src/app/layout.tsx`: root layout dan metadata.
 - `src/app/page.tsx`: susunan bagian Beranda sebagai Server Components.
 - `src/app/admin/`: login, layout terlindungi, dan shell admin.
+- `src/app/publikasi/[id]/`: detail artikel published dan pemulihan sumber terputus.
 - `src/app/api/`: route serving aset publik dan upload/replace/delete admin.
 - `src/components/home/`: satu file per section; `page.tsx` hanya menyusun urutannya.
 - `src/components/site/`: branding, ikon SVG, header/menu, footer, dan `Section` bersama.
@@ -104,10 +106,18 @@ remote/production. Skema dan panduan admin ada di
 - [Spec admin dashboard](tasks/spec-admin-dashboard.md)
 
 Dokumentasi dan hasil tes v1 merupakan histori, bukan bukti kelulusan v2.
-Admin dashboard satu admin sudah tersedia untuk Phase 1–2 (schema, auth, shell,
-upload/serving aset). CRUD empat section dan hardening final menyusul sesuai
-[todo admin dashboard](tasks/todo-admin-dashboard-v2.md). Tidak ada role
-Admin/Media multi-role pada scope ini.
+Admin dashboard satu admin sudah menyediakan CRUD Divisi, Pengurus, Riset dan
+Dokumentasi, termasuk upload/serving aset serta artikel publikasi. Divisi Strategy
+melakukan publikasi melalui menu Riset; tidak ada akun/role Strategy baru.
+Urutan disimpan per konten dengan pemeriksaan versi, bukan bulk reorder.
+Lihat [panduan admin](docs/admin-dashboard.md),
+[panduan artikel](docs/publication-articles.md) dan
+[audit Fase 4](docs/phase4-admin-audit.md) dan
+[hardening Fase 4](docs/phase4-hardening.md). Header/CSP nonce, sesi admin HttpOnly
+server-only, serta hook cooldown password sudah ditambahkan. Hook perlu migrasi
+dan aktivasi Auth terpisah; merge kode tidak mengubah hosted Supabase.
+TLS/CDN, SMTP dan pengaturan hosted tetap perlu verifikasi saat deployment.
+Tidak ada role Admin/Media multi-role.
 
 Beranda sudah menyertakan section Kontak (`#kontak`) dengan empat nama kanal
 media sosial yang diberikan pemilik dan keterangan "Tautan resmi akan

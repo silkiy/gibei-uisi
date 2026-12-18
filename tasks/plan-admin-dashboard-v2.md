@@ -7,10 +7,13 @@ Implementasi admin dashboard **satu admin** untuk konten + aset **Divisi**, **An
 **Source spec:** `tasks/spec-admin-dashboard.md` (user approved).
 **This plan:** `tasks/plan-admin-dashboard-v2.md`.
 **Task list:** `tasks/todo-admin-dashboard-v2.md`.
-**Status:** Plan approved; **P1-01 complete**; P1-02 not started; remaining tasks not started.
+**Status terkini:** P1–P3 dan artikel publikasi sudah digabung hingga PR #91
+(`a05a3d7`). Engineering/verifikasi lokal Fase 4 selesai, termasuk hardening yang
+diizinkan pengguna; hasil di `docs/phase4-admin-audit.md` dan
+`docs/phase4-hardening.md`. Human acceptance akhir dan deployment tetap terpisah.
 **Do not overwrite:** existing untracked `tasks/plan-admin-dashboard.md`, `tasks/todo-admin-dashboard.md`, `src/lib/admin`, `supabase`, `tests/unit`, `next-env.d.ts`. Reconcile, don’t assume verified. No remote/production DB; no secrets.
 
-## Current repo facts (read-only inspection)
+## Historical repo facts (inspection saat rencana awal)
 
 - Next.js `16.4.6`; React `19.3.1`; TypeScript `5.9.3`; Tailwind `4.3.3`; pnpm `10.24.0`; Node `24.22.1`.
 - App Router; public `src/app/page.tsx`; currently `Hero`, `About`, `Divisions`, `Members`, `Publication`, `Events`, `Recruitment`, `Contact`, `Partners`, `SiteHeader`, `SiteFooter`.
@@ -88,6 +91,24 @@ Admin guide + safe one-admin bootstrap + reset + env + verification report
 
 ### Phase 4 — Cross-section + final quality
 - Confirm draft/published + `sort_order` + validation + no mass assignment + revalidation + safe fallback + no-change + no regressions; security; a11y + responsive; docs; full verification; human review.
+
+#### Rekonsiliasi Fase 4 setelah PR #91
+
+- Pengguna menyetujui mempertahankan **Urutan per konten**, optimistic concurrency
+  via `updated_at`, dan `(sort_order,id)` untuk urutan deterministik.
+  Tidak ada bulk reorder transaction/drag-and-drop baru. Frasa transaksi reorder
+  pada checklist lama diganti dengan keputusan ini, bukan diklaim terimplementasi.
+- Strategy melakukan publikasi secara organisasi melalui menu Riset; tetap satu
+  admin aktif dan empat menu, tanpa permission atau model divisi-auth baru.
+- Artikel plain text dan internal CTA mengikuti spec/plan publikasi yang sudah
+  disetujui; uraian field dan CTA pada bagian historis di atas bukan pembatalannya.
+- Audit awal melaporkan header halaman, default cookie SSR dan throttling/recovery.
+  Pengguna kemudian meminta seluruh hardening lokal dibereskan: header/CSP nonce,
+  cookie HttpOnly server-only dan hook account cooldown sudah diimplementasikan.
+  Keputusan, tradeoff serta verifikasi: `docs/phase4-hardening.md`.
+  Hosted/TLS/CDN/SMTP tetap tidak boleh diklaim selesai tanpa deployment berizin.
+- Reset bersih hanya pada stack disposable baru; jangan reset stack review
+  dengan akun operator atau data lama. Panduan: `docs/admin-dashboard.md`.
 
 ## Risks + Mitigations
 

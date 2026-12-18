@@ -1,0 +1,50 @@
+{
+  "$schema": "https://supabase.com/schemas/config/v1.json",
+  // LOCAL rehearsal only: copy into a NEW ignored workdir as supabase/config.jsonc.
+  // This example does not configure a hosted project or send real email.
+  "project_id": "supabase-phase4-clean",
+  "api": { "enabled": true, "port": 55521 },
+  "db": {
+    "port": 55522,
+    "shadow_port": 55520,
+    "major_version": 17,
+    "seed": { "enabled": false },
+    "pooler": { "enabled": false, "port": 55529 }
+  },
+  "auth": {
+    "site_url": "http://127.0.0.1:3103",
+    "additional_redirect_urls": ["http://127.0.0.1:3103/admin/login"],
+    "enable_signup": false,
+    "enable_anonymous_sign_ins": false,
+    "enable_refresh_token_rotation": true,
+    "refresh_token_reuse_interval": 10,
+    "minimum_password_length": 12,
+    "password_requirements": "lower_upper_letters_digits_symbols",
+    "hook": {
+      // Hosted Password Verification Attempt requires Teams/Enterprise.
+      // Local GoTrue supports rehearsal; this does not activate a hosted hook.
+      "password_verification_attempt": {
+        "enabled": true,
+        "uri": "pg-functions://postgres/public/hook_password_verification_attempt"
+      }
+    },
+    "rate_limit": {
+      "email_sent": 10,
+      "token_refresh": 30,
+      "sign_in_sign_ups": 10,
+      "token_verifications": 10
+    },
+    "email": {
+      "secure_password_change": true,
+      "require_current_password": true,
+      "max_frequency": "1m",
+      "otp_expiry": 300
+    }
+  },
+  "studio": { "enabled": false, "port": 55523 },
+  "local_smtp": { "enabled": true, "port": 55524 },
+  "realtime": { "enabled": false },
+  "storage": { "enabled": true },
+  "analytics": { "enabled": false },
+  "edge_runtime": { "enabled": false }
+}

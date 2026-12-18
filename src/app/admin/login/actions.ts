@@ -4,38 +4,21 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin/auth';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
+import { parseLoginInput, loginFailureMessage } from '@/lib/admin/login';
 
 export interface AdminActionState {
   error?: string;
   success?: string;
 }
 
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const ALLOWED_LOGIN_KEYS = new Set(['email', 'password']);
-
-function hasOnlyLoginFields(formData: FormData): boolean {
-  for (const key of formData.keys()) {
-    if (!ALLOWED_LOGIN_KEYS.has(key) && !key.startsWith('$ACTION_')) return false;
-  }
-  return true;
-}
-
 export async function login(_previousState: AdminActionState, formData: FormData): Promise<AdminActionState> {
-  if (!hasOnlyLoginFields(formData)) return { error: 'Data login tidak valid.' };
-
-  const rawEmail = formData.get('email');
-  const rawPassword = formData.get('password');
-  if (typeof rawEmail !== 'string' || typeof rawPassword !== 'string') return { error: 'Email dan password wajib diisi.' };
-
-  const email = rawEmail.trim();
-  if (!email || !rawPassword || email.length > 254 || rawPassword.length > 1024 || !EMAIL_PATTERN.test(email)) {
-    return { error: 'Email dan password wajib diisi dengan format yang benar.' };
-  }
+  const credentials = parseLoginInput(formData);
+  if (!credentials) return { error: 'Data login tidak valid.' };
 
   try {
     const supabase = await createSupabaseServerClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password: rawPassword });
-    if (error) return { error: 'Email atau password salah.' };
+    const { error } = await supabase.auth.signInWithPassword(credentials);
+    if (error) return { error: loginFailureMessage(error) };
 
     try {
       await requireAdmin();
