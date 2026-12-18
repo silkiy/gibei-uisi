@@ -10,5 +10,8 @@ export function createSupabaseClient() {
     );
   }
 
-  return createClient(supabaseUrl, supabaseKey);
+  // Public data only. Administrator sessions are HttpOnly and server-managed.
+  return createClient(supabaseUrl, supabaseKey, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
 }
