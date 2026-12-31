@@ -1,17 +1,19 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Read-only UI checks against the disposable local review app.
 import assert from 'node:assert/strict';
 import { readFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { adminDocumentTitle } from '../../src/lib/admin/contracts.ts';
 
 assert.ok(process.env.LOCAL_SUPABASE_FIXTURE);
 const fixture = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
-assert.equal(fixture.apiUrl, 'http://127.0.0.1:55421');
+assertReleaseApi(fixture.apiUrl);
 const base = process.env.LOCAL_APP_URL ?? 'http://127.0.0.1:3101';
 assert.equal(new URL(base).hostname, '127.0.0.1');
-const { chromium } = await import(pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href);
-const { default: AxeBuilder } = await import(pathToFileURL(resolve(process.env.UI_AXE_MODULE)).href);
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const { chromium } = await import(process.env.UI_PLAYWRIGHT_MODULE ? pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href : 'playwright');
+const { default: AxeBuilder } = await import(process.env.UI_AXE_MODULE ? pathToFileURL(resolve(process.env.UI_AXE_MODULE)).href : '@axe-core/playwright');
+const browser = await chromium.launch({ channel: process.env.UI_BROWSER_CHANNEL || undefined, headless: true });
 const context = await browser.newContext();
 const page = await context.newPage();
 page.setDefaultNavigationTimeout(120000);
@@ -32,6 +34,7 @@ try {
       await page.locator(`nav[aria-label="Menu admin"] a[href="/admin/${section}"]`).click();
       await page.waitForURL(`${base}/admin/${section}`);
       await page.waitForLoadState('networkidle');
+      await page.waitForFunction((title) => document.title === title, adminDocumentTitle([section]));
       await page.locator(`nav[aria-label="Menu admin"] a[aria-current=page][href="/admin/${section}"]`).waitFor();
       const active = page.locator('nav[aria-label="Menu admin"] a[aria-current=page]');
       assert.equal(await active.count(), 1);
