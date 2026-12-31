@@ -25,3 +25,24 @@ test('provider throttling has a safe retry message, without leaking account or p
     assert.equal(loginFailureMessage(error), 'Email atau password salah.');
   }
 });
+
+test('CAPTCHA-required login rejects a missing token before contacting Auth', () => {
+  assert.equal(parseLoginInput(form(), { requireCaptcha: true }), null);
+});
+
+test('login forwards a bounded CAPTCHA token through Supabase password options', () => {
+  const value = form(); value.set('captchaToken', 'opaque.test-token_123');
+  assert.deepEqual(parseLoginInput(value, { requireCaptcha: true }), {
+    email: 'admin@example.test', password: 'A local test value',
+    options: { captchaToken: 'opaque.test-token_123' },
+  });
+});
+
+test('login rejects duplicate, file, whitespace, control and oversized CAPTCHA tokens', () => {
+  const duplicate = form(); duplicate.append('captchaToken', 'one'); duplicate.append('captchaToken', 'two');
+  assert.equal(parseLoginInput(duplicate, { requireCaptcha: true }), null);
+  for (const token of ['', ' ', ' token', 'token\nsuffix', 'x'.repeat(2049), new File(['x'], 'token.txt')]) {
+    const value = form(); value.set('captchaToken', token);
+    assert.equal(parseLoginInput(value, { requireCaptcha: true }), null);
+  }
+});
