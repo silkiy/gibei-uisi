@@ -84,17 +84,6 @@ export type PublicMember = Omit<Member, 'status' | 'createdAt' | 'updatedAt'>;
 export type PublicResearch = Omit<Research, 'status' | 'createdAt' | 'updatedAt' | 'articleBody'>;
 export type PublicDocumentation = Omit<Documentation, 'status' | 'createdAt' | 'updatedAt'>;
 
-/** Field konten statis yang TIDAK boleh dinamis. Dijaga di kode. */
-export const STATIC_SECTION_KEYS = [
-  'eyebrow',
-  'title',
-  'heading',
-  'sectionTitle',
-  'layout',
-  'disclaimer',
-  'note',
-] as const;
-
 export const ADMIN_SECTIONS = [
   { id: 'divisi', href: '/admin/divisi', label: 'Divisi', title: 'Divisi' },
   { id: 'pengurus', href: '/admin/pengurus', label: 'Anggota Pengurus', title: 'Anggota Pengurus' },
