@@ -1,3 +1,4 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Opt-in real local Auth/RLS/Storage test for P3-02 through P3-04.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -6,11 +7,12 @@ import { requireAdmin } from '../../src/lib/admin/auth.ts';
 import { mutateContent } from '../../src/lib/admin/editorial-records.ts';
 import { CONTENT_TABLES } from '../../src/lib/admin/editorial-validation.ts';
 import { readPublicContent, projectMember, projectResearch, projectDocumentation } from '../../src/lib/admin/public-content.ts';
-import { handleAssetUpload, handleAssetDelete } from '../../src/lib/admin/asset-upload.ts';
+import { handleAssetUpload } from '../../src/lib/admin/legacy-asset-upload.ts';
+import { handleAssetDelete } from '../../src/lib/admin/asset-upload.ts';
 
 assert.ok(process.env.LOCAL_SUPABASE_FIXTURE);
 const fixture = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
-assert.equal(fixture.apiUrl, 'http://127.0.0.1:55421');
+assertReleaseApi(fixture.apiUrl);
 const client = () => createClient(fixture.apiUrl, fixture.publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const admin = client(), nonadmin = client(), anon = client();
 for (const [target, kind] of [[admin, 'admin'], [nonadmin, 'nonadmin']]) {
