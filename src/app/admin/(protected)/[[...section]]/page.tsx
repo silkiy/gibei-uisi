@@ -1,13 +1,18 @@
 import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
 import { AdminAccessDenied, AdminShell } from '@/components/admin/AdminShell';
 import { logout } from '@/app/admin/login/actions';
 import { requireAdmin } from '@/lib/admin/auth';
-import { ADMIN_SECTIONS, isAdminSection, type AdminSectionId } from '@/lib/admin/contracts';
+import { ADMIN_SECTIONS, adminDocumentTitle, isAdminSection, type AdminSectionId } from '@/lib/admin/contracts';
 import { DivisionsAdmin } from '@/components/admin/DivisionsAdmin';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { DIVISION_COLUMNS, projectAdminDivision, type AdminDivision } from '@/lib/admin/divisions';
 import { EditorialSection } from '@/components/admin/EditorialSection';
 import Link from 'next/link';
+
+export async function generateMetadata({ params }: { params: Promise<{ section?: string[] }> }): Promise<Metadata> {
+  return { title: adminDocumentTitle((await params).section) };
+}
 
 export default async function ProtectedAdminPage({
   params,
