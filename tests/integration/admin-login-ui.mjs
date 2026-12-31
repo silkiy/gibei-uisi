@@ -1,3 +1,4 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Local-only browser checks for the admin entry screen; no content mutations.
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync } from 'node:fs';
@@ -5,12 +6,12 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const fixture = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
-assert.equal(fixture.apiUrl, 'http://127.0.0.1:55421');
+assertReleaseApi(fixture.apiUrl);
 const base = process.env.LOCAL_APP_URL ?? 'http://127.0.0.1:3101';
 assert.equal(new URL(base).hostname, '127.0.0.1');
-const { chromium } = await import(pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href);
-const { default: AxeBuilder } = await import(pathToFileURL(resolve(process.env.UI_AXE_MODULE)).href);
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const { chromium } = await import(process.env.UI_PLAYWRIGHT_MODULE ? pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href : 'playwright');
+const { default: AxeBuilder } = await import(process.env.UI_AXE_MODULE ? pathToFileURL(resolve(process.env.UI_AXE_MODULE)).href : '@axe-core/playwright');
+const browser = await chromium.launch({ channel: process.env.UI_BROWSER_CHANNEL || undefined, headless: true });
 const context = await browser.newContext();
 const page = await context.newPage();
 page.setDefaultNavigationTimeout(90000);
@@ -22,6 +23,7 @@ try {
   for (const width of [320, 640, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${base}/admin/login`, { waitUntil: 'networkidle' });
+    await page.waitForFunction(() => document.title === 'Masuk ke admin | GIBEI UISI');
     const password = page.getByLabel('Password', { exact: true });
     assert.equal(await password.getAttribute('type'), 'password');
     await page.getByRole('button', { name: 'Tampilkan password', exact: true }).click();
