@@ -53,7 +53,7 @@ test('bounded parser rejects truncated, mismatched length, unknown and duplicate
 });
 
 test('admin denial precedes consuming any request body', async () => {
-  const { handleAssetUpload, handleAssetReplace } = await import('../../src/lib/admin/asset-upload.ts');
+  const { handleAssetUpload, handleAssetReplace } = await import('../../src/lib/admin/legacy-asset-upload.ts');
   const dependencies = {
     async createSupabaseServerClient(): Promise<never> { throw new Error('denied'); },
     async requireAdmin(): Promise<never> { throw new Error('denied'); },
