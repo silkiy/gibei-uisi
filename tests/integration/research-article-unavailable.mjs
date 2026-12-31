@@ -1,3 +1,4 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Explicit opt-in: temporarily stops ONLY the disposable local stack, then
 // restores it in finally. Never resets data or targets a hosted project.
 import assert from 'node:assert/strict';
@@ -8,7 +9,7 @@ import { spawnSync } from 'node:child_process';
 
 assert.equal(process.env.ALLOW_LOCAL_SUPABASE_STOP, '1', 'Explicit local downtime approval required');
 const f = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
-assert.equal(f.apiUrl, 'http://127.0.0.1:55421');
+assertReleaseApi(f.apiUrl);
 const base = process.env.LOCAL_APP_URL ?? 'http://127.0.0.1:3102';
 assert.equal(new URL(base).hostname, '127.0.0.1');
 const cli = resolve('.tools/supabase-cli-3.6.0/supabase.exe');
@@ -18,8 +19,8 @@ function stack(command) {
   const result = spawnSync(cli, [command, '--workdir', resolve('.tools/supabase-phase2-local'), '--network-id', 'gibei-phase2-local'], { env, stdio: ['ignore', log, log], timeout: 180000 });
   assert.equal(result.status, 0, `Local ${command} failed; see ignored private log`);
 }
-const { chromium } = await import(pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href);
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const { chromium } = await import(process.env.UI_PLAYWRIGHT_MODULE ? pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href : 'playwright');
+const browser = await chromium.launch({ channel: process.env.UI_BROWSER_CHANNEL || undefined, headless: true });
 let needsRestore = false;
 try {
   const page = await browser.newPage(); page.setDefaultNavigationTimeout(90000); page.setDefaultTimeout(30000);
