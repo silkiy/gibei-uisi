@@ -20,6 +20,24 @@
         ],
         "createdAt": "2026-12-31T12:00:06.711Z",
         "reason": "Agent: Plus Jakarta Sans already appears in HEAD 36c8ada src/app/layout.tsx; the performance task retains the original font bytes and design instead of choosing a new typeface."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "inter fallback",
+        "files": [
+          "src/app/globals.css"
+        ],
+        "createdAt": "2026-12-31T18:47:47.424Z",
+        "reason": "Agent: metric-adjusted local Arial alias already exists in HEAD 878e5dd globals.css; docs/performance-optimization-2026-12-31.md documents preserving these fallback metrics. This is not a new brand typeface."
+      },
+      {
+        "rule": "design-system-font",
+        "value": "jakarta fallback",
+        "files": [
+          "src/app/globals.css"
+        ],
+        "createdAt": "2026-12-31T18:47:47.768Z",
+        "reason": "Agent: metric-adjusted local Arial alias already exists in HEAD 878e5dd globals.css; docs/performance-optimization-2026-12-31.md documents preserving these fallback metrics. This is not a new brand typeface."
       }
     ]
   }
