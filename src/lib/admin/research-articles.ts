@@ -4,7 +4,7 @@ import { CONTENT_FIELDS, isContentId, parseContentInput } from './editorial-vali
 import { projectResearch, type ResearchCard } from './public-content.ts';
 
 export interface ResearchArticle extends ResearchCard { body: string | null }
-export type ArticleResult = { kind: 'found'; article: ResearchArticle } | { kind: 'missing' } | { kind: 'unavailable' };
+type ArticleResult = { kind: 'found'; article: ResearchArticle } | { kind: 'missing' } | { kind: 'unavailable' };
 
 /** The caller must use an anonymous client, never the administrator's session. */
 export async function readResearchArticle(client: SupabaseClient, id: string): Promise<ArticleResult> {
