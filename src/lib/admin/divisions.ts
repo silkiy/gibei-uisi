@@ -8,7 +8,7 @@ export const DIVISION_ICONS = [
   'building', 'school', 'bank', 'devices',
 ] as const satisfies readonly IconName[];
 
-export interface DivisionInput {
+interface DivisionInput {
   title: string;
   description: string;
   icon: IconName;
