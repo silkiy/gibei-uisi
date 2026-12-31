@@ -56,10 +56,12 @@ Tidak ada perubahan pada kode aplikasi atau runner untuk menyamarkan deteksi.
 
 ## Tindak lanjut
 
-Status lima insiden masih dibiarkan terbuka. Tindakan yang disiapkan adalah
-`Ignore` dengan alasan **This is not a secret (false positive)** hanya untuk
-lima ID di atas, setelah mendapat persetujuan pengguna. Tidak ada pengecualian
-detector, file, atau repositori yang ditambahkan.
+Setelah pengguna menyetujui penandaan tepat lima insiden tersebut, kelimanya
+ditandai `Ignore` dengan alasan **This is not a secret (false positive)**.
+Status akhir **Ignored — Not a secret (false positive)** telah diverifikasi
+untuk setiap ID pada tabel melalui daftar insiden GitGuardian. Insiden lain
+tidak dipilih atau diubah. Tidak ada pengecualian detector, file, atau
+repositori yang ditambahkan; pemindaian repositori tetap aktif.
 
 Tidak ditemukan dasar rotasi database atau penulisan ulang riwayat Git dari
 lima alert ini. Ship/Deploy tetap **HOLD**.
