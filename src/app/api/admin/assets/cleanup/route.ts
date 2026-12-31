@@ -1,8 +1,11 @@
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin/auth';
-import { handleAssetCleanup } from '@/lib/admin/asset-upload';
+import { handleUploadCleanup } from '@/lib/admin/upload-intent-handlers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export async function POST(request: Request): Promise<Response> {
-  return handleAssetCleanup(request, { requireAdmin, createSupabaseServerClient, revalidatePath });
+  return handleUploadCleanup(request, {
+    requireAdmin, createSupabaseServerClient, revalidatePath,
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL
+  });
 }
