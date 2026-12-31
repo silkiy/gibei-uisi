@@ -6,6 +6,7 @@ import { cpSync, mkdirSync, mkdtempSync, openSync, closeSync, writeFileSync, sym
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chooseReleasePorts } from '../support/local-target.mjs';
+import { summarizeTestFailure } from '../support/failure-summary.mjs';
 
 assert.equal(process.env.ALLOW_LOCAL_RELEASE_TEST,'1','explicit disposable release test opt-in required');
 assert.equal(process.argv.length,2,'no forwarded CLI arguments');
@@ -38,6 +39,7 @@ function run(command,args,stage,{cwd=root,childEnv=env,timeout=240000}={}) {
   const result=spawnSync(command,args,{cwd,env:childEnv,encoding:'utf8',timeout,maxBuffer:32*1024*1024});
   const log=join(workdir,`${stage}-private.log`);
   writeFileSync(log,`${result.stdout??''}\n${result.stderr??''}`,{mode:0o600});
+  if(result.status!==0)console.error('Child test failure:',JSON.stringify(summarizeTestFailure(stage,result.stderr)));
   assert.equal(result.status,0,`${stage} failed; inspect ignored log ${log}`);
   return result.stdout;
 }
