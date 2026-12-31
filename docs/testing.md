@@ -1,88 +1,144 @@
-# Pengujian lokal
+# Kontrak pengujian v2 — Next.js + Supabase
 
-Gunakan Node 24.22.1, pnpm 10.24.0 dan dependency dari lockfile. `@playwright/test` dipatok 1.64.1, dengan browser Chromium milik proyek; profil browser pribadi tidak digunakan.
+Panduan ini berlaku untuk aplikasi aktif. Panduan dan angka tes Payload v1
+tersimpan sebagai [arsip](archive/testing-payload-v1.md); jangan gunakan perintah
+atau hasil arsip sebagai bukti kelulusan aplikasi ini.
 
-```powershell
+## Instalasi dari checkout bersih
+
+Gunakan Node **24.22.1**, pnpm **10.24.0**, serta lockfile repo. Playwright
+**1.64.1**, axe Playwright **4.14.1**, Pa11y **10.0.0**, dan Lighthouse **13.9.1**
+dipatok pada devDependencies. Tidak memerlukan modul dari cache pribadi.
+
+```sh
 pnpm install --frozen-lockfile --ignore-scripts
 pnpm exec playwright install chromium
 pnpm test:unit
+pnpm lint
+pnpm typecheck
+```
+
+`.npmrc` memblokir lifecycle script dependency. Browser dipasang secara eksplisit
+oleh perintah Playwright di atas. Pada Linux CI gunakan
+`pnpm exec playwright install --with-deps chromium`. Default tes memakai browser
+Chromium milik Playwright; `UI_BROWSER_CHANNEL=chrome` hanya untuk memilih Chrome
+yang sudah terpasang. Override modul `UI_PLAYWRIGHT_MODULE` / `UI_AXE_MODULE`
+masih tersedia untuk diagnosis, tetapi tidak diperlukan pada kontrak normal.
+
+## Integrasi dan browser dengan database disposable
+
+Sediakan Docker Linux engine yang aktif dan Supabase CLI **3.6.0** di PATH.
+Pada mesin yang menyimpan CLI terpisah, isi `LOCAL_SUPABASE_CLI` dengan path
+binary yang dipasang dari rilis resmi. Runner tidak menginstal CLI sendiri.
+
+```sh
 pnpm test:integration
-pnpm test:e2e
+pnpm test:sql
+pnpm test:quarantine
+pnpm test:captcha
 ```
 
-`test:unit` memakai runner bawaan Node dan tidak membuka database. `test:integration` menjalankan tes HTTP/database. `test:e2e` menjalankan Playwright. `test:all` menjalankan unit, integration dan e2e; dua lapisan terakhir berbagi satu database/server sementara agar tidak perlu build dua kali.
+| Perintah | Cakupan |
+| --- | --- |
+| `test:unit` | Fungsi murni, validasi, error, concurrency contract dan guard runner |
+| `test:integration` | Fresh production build/typecheck, 14 suite HTTP/CRUD/security/browser, beranda, outage/restart |
+| `test:e2e` | Alias rehearsal integrasi yang sama; tidak perlu menjalankan keduanya |
+| `test:sql` | Migrasi baru dan semua pgTAP pada mode strict + legacy grants |
+| `test:quarantine` | Intent, immutable upload, retry, recovery, cleanup dan streaming maksimum |
+| `test:captcha` | Auth lokal + dummy key resmi, widget/CSP/nonce dan callback/error/keyboard |
+| `test:layout` | Geometri/axe form admin pada fixture tanpa Auth/CRUD |
+| `test:all` | Unit → integration → SQL → quarantine → CAPTCHA secara serial |
 
-## Pilihan database uji
+Runner hanya membuat stack baru dengan nama acak dan data dummy. Ia tidak membaca
+`.env.local`, menolak environment target hosted dan argumen remote, memeriksa
+identitas container/port sebelum tindakan database, dan membersihkan hanya stack
+milik run. Jangan mengarahkan fixture ke database development yang sudah dipakai.
+Perintah ini tidak menjalankan Ship, deploy, push, atau migrasi hosted.
 
-Secara default runner memakai engine Linux Docker yang sudah Running dan image resmi PostgreSQL 17.11 bookworm yang dipatok berdasarkan digest registry. Container dibuat dengan nama/label unik, database ephemeral dan port acak yang hanya terikat ke 127.0.0.1; tidak memakai volume host atau service database pengembangan.
+Runner rilis memilih blok port loopback bebas setelah probing. Untuk diagnosis
+yang memerlukan port tetap, isi `GIBEI_TEST_PORT_BASE` dengan angka 10000–64000;
+offset 0/1/2/3/4/5/9 dipakai untuk shadow/API/DB/studio/SMTP/app/pooler.
+Blok yang terpakai atau dicadangkan Windows ditolak; konfigurasi jaringan OS
+tidak diubah. Origin yang dipilih dikirim ke child test melalui
+`GIBEI_RELEASE_API_URL` dan diverifikasi persis, termasuk host `127.0.0.1`.
 
-Jika Docker tidak tersedia, siapkan binary PostgreSQL yang dipercaya, lalu salin `.env.test.example` menjadi `.env.test.local` dan isi `GIBEI_TEST_PG_BIN` dengan direktori yang berisi postgres, initdb dan pg_ctl. Pada mesin pengembangan ini binary portable tersedia di:
-
-```dotenv
-GIBEI_TEST_PG_BIN=.tools/postgresql-17.11-server/pgsql/bin
-```
-
-Binary berasal dari [distribusi Windows yang dirujuk PostgreSQL](https://www.postgresql.org/download/windows/) dan [halaman binary resmi EDB](https://www.enterprisedb.com/download-postgresql-binaries). File 17.11-5 didapat lewat file ID 1260616 melalui HTTPS. SHA256 arsip yang diunduh: `80379b2c04d51c30225532e0ae04509899141e9957ed096fe749d7fd9df8f82f`. Hash ini adalah catatan artefak lokal, bukan checksum vendor yang diverifikasi terpisah; postgres.exe dalam arsip tidak bertanda tangan Authenticode. Tidak ada perubahan execution policy atau instalasi service Windows. Binary/data lokal diabaikan Git.
-
-Backend native membuat cluster baru di `.tools/test-databases/<run-id>`, memakai SCRAM dan password acak, lalu membatasi listen ke loopback pada port acak. Folder data dihapus hanya setelah lokasi aktual dan marker run cocok, serta pg_ctl mengonfirmasi server berhenti. Backend Docker memeriksa label dan ID container sebelum menghapusnya. Kegagalan tes tetap menjalankan cleanup; interupsi paksa proses/mesin dapat memerlukan cleanup manual dari artefak run yang bersangkutan. Jangan menggunakan prune atau penghapusan menyeluruh untuk itu.
-
-## Kontrak fixture dan reset
-
-- Launcher tidak memuat `.env.local`. Seluruh URL database, secret Payload, password Admin/Media dan port server dibuat untuk run itu. Ia hanya membaca pilihan backend dari `.env.test.local`; jangan taruh kredensial Supabase di sana.
-- Database harus bernama `gibei_test_<12 hex>`, pada 127.0.0.1, dengan role gibei_runtime/gibei_migrator. Koneksi test menolak hostname Supabase, database `postgres`, role operator dan run ID yang berbeda. TLS Supabase tetap memakai CA/rejectUnauthorized; hanya koneksi loopback test yang memakai SSL=false.
-- Reset membutuhkan nama database, role migrator dan record `test_meta.run` yang cocok. Reset men-truncate tabel aplikasi dalam schema payload memakai transaksi satu client; tabel migration dipertahankan. Tidak ada reset melalui URL database pengembangan.
-- Migration Payload asli diterapkan, Admin dibuat lewat bootstrap yang terlindungi, dua Media dibuat lewat API Admin. Runtime test memakai role terbatas yang sama dengan aplikasi; role postgres hanya untuk menyiapkan cluster/database test milik run tersebut.
-- `tests/support/http.mjs` menyediakan request anonim, login dan request terautentikasi. `tests/e2e/fixtures.ts` menyediakan accounts, adminPage, mediaAPage dan mediaBPage dengan browser context terpisah. Kredensial fixture hanya diteruskan ke child process, tidak ditulis ke Git atau storageState.
-- Server test menggunakan hasil build produksi pada `.next-test`, port loopback acak, dan tsconfig.test.json. Tidak memakai server yang sudah berjalan. Server utama 3000 dan `.next` dapat tetap aktif. Jalankan harness satu per satu karena output test build yang sama dipakai.
-
-Tambahkan tes fungsi murni di `tests/unit/*.test.mjs`. Tambahkan pengujian API pada `tests/integration/` dan masukkan berkasnya ke daftar runner saat menambah suite. Tambahkan flow browser pada `tests/e2e/*.spec.ts`; Playwright menemukannya secara otomatis. Jangan menambah retry otomatis untuk menutupi kegagalan izin/race.
-
-T009 menambah `public-shell.spec.ts`: lima ukuran layar, target anchor, keyboard/Escape/fokus, reduced motion, reflow/ukuran teks 200% serta dua scan axe untuk aturan WCAG A/AA terarah. Audit otomatis melengkapi pengujian keyboard dan inspeksi visual; tidak membuktikan seluruh kriteria WCAG telah terpenuhi.
-
-T010 menambah `articles.test.mjs` dan `articles.spec.ts`: visibilitas dua Media, assignment/transfer, field terlindungi, slug duplikat, rollback create/save dengan kegagalan audit, dua save bersamaan, serta create/edit/reload rich text pada CMS. `verify-editorial-local.ts` menguji default Local API override dan context palsu pada target test yang dijaga. Integration files dijalankan berurutan karena fault injection sementara mencabut INSERT audit milik runtime. Grant dipulihkan dalam finally sebelum tes berikutnya.
-
-## Hasil batch T011–T020
-
-Per 31 Oktober 2026: 20 unit, 30 integration, 18 Chromium e2e dan Local API guard lulus. Suite menambah upload/validasi PDF worker, gateway/HEAD/range/optimizer, submit/revisi/publish/rollback, reader publik, working revision, withdraw/dependency, reuse dan revoke/delete. `media-reuse.test.mjs` membuktikan pencabutan referensi terakhir; `deletion.test.mjs` menguji seluruh referensi, fallback, tombstone, audit gagal dan filesystem cleanup retry. Fixture junction hanya dibuat pada direktori run yang diverifikasi dan dipulihkan dalam finally. Tidak ada fault injection pada database/file Supabase pengembangan.
-
-Build/TypeScript/lint dan instalasi `pnpm install --frozen-lockfile --offline --ignore-scripts --store-dir .pnpm-store` lulus pada mesin ini. Gunakan store yang sesuai instalasi lokal; jangan mengizinkan penggantian seluruh node_modules hanya untuk mengatasi store berbeda. [Laporan T020](reports/T020.md) memuat bukti dan batasnya. T021 menambah pembuktian race keputusan; T022–T025 melengkapi UI/halaman serta alur artikel end-to-end.
-
-Request API Playwright di luar browser harus menyertakan Origin dari baseURL test agar cookie diterima oleh pemeriksaan CSRF Payload. Fixture login menunggu URL/dashboard selesai sebelum navigasi berikutnya. Jangan menonaktifkan CSRF, mengabaikan tes, atau menaikkan timeout untuk meloloskan masalah akses.
-
-## Bukti dan diagnosis
-
-**Hasil akhir Fase B/T025:** 23 unit, 36 integration dan 22 e2e lulus, termasuk seluruh transisi CMS melalui Admin/dua Media/pengunjung, HTTP negatif, audit restart dan cleanup. [Laporan T025](reports/T025.md), [matriks skenario](qa/article-slice.md). Nomor hasil batch T011–T020 di atas adalah catatan historis. CP-01–CP-09 ditinjau.
-
-**Hasil T026 setelah review:** `pnpm test:all` lulus dengan 25 unit, 40 integration dan 23 e2e, termasuk paragraf LF/CRLF melalui validasi/API/CMS/preview serta identitas Pages unik. Dalam mode `all`, sesudah assertion persistensi audit/restart, launcher menghentikan server milik run dan melakukan guarded reset database sementara lalu bootstrap ulang tiga akun sebelum e2e. Ini memberi baseline singleton yang sama seperti mode browser terpisah; tidak ada reset database pengembangan atau pelemahan aturan unik. [Bukti T026](reports/T026.md). Ini status historis saat T026; hasil lanjutan dicatat di bawah.
-
-**Hasil historis perbaikan QA CP-15:** `pnpm test:all` lulus 32 unit, 64 integration dan 33 e2e tanpa retry. `pages.test.mjs`, `z-archival.test.mjs` dan `zz-qa-workflow.spec.ts` membuktikan arsip/restart untuk Pages serta seluruh enam jenis shared reviewed. `zz-p0-home.spec.ts` menguji CTA Pages dan panel utama pada deadline, disable, pergantian kampanye, kegagalan API dan pemulihan tab. Empat probe audit awal juga lulus; [bukti dan batas](qa/CP01-CP15-fixes.md). Lint/TypeScript/build lulus; checkpoint dipulihkan sampai CP-15 pada saat perbaikan tersebut.
-
-Untuk mempersempit kegagalan browser tanpa melewati isolasi/guard, launcher menerima satu spec yang berada di `tests/e2e`:
+Contoh PowerShell untuk binary yang memang sudah tersedia pada mesin ini:
 
 ```powershell
-node scripts/run-tests.mjs e2e tests/e2e/article-workflow.spec.ts
+$env:LOCAL_SUPABASE_CLI = (Resolve-Path '.tools/supabase-cli-3.6.0/supabase.exe').Path
+pnpm test:all
 ```
 
-Mode normal tetap menjalankan seluruh spec. Opsi ini hanya berlaku untuk e2e dan menolak path di luar folder/format yang diizinkan. Tidak ada reuse database/server pengembangan atau retry otomatis. Perhatikan bahwa dropdown kategori CMS memuat pilihan bertahap; gunakan pencarian nama agar fixture tidak bergantung pada sepuluh pilihan awal. Locator konflik dibatasi ke region editorial dan locator jumlah kosong dibedakan dari status empty-state/announcer Next.
+Runner SQL, quarantine dan CAPTCHA memakai port lokal masing-masing; jalankan
+suite secara serial. CAPTCHA memakai koneksi ke verifier Cloudflare dengan
+dummy key resmi, bukan key/akun produksi atau penyelesaian challenge manusia.
+Jika koneksi provider tidak tersedia, hasilnya gagal, bukan di-skip.
 
-Ringkasan lulus/gagal muncul di terminal. Log migration/build/test ada di `artifacts/test-run.log`, screenshot yang dibuat eksplisit di `test-results/`; semuanya diabaikan Git. Trace/video/storageState dimatikan agar kredensial/cookie tidak tersimpan dalam rekaman jaringan. Hindari membagikan log mentah sebelum memeriksa isinya. Kegagalan proses menghasilkan exit nonzero; tidak ada tes yang dilewati karena database/browser belum tersedia.
+## Build, aksesibilitas dan performa
 
-Sumber workflow: [Node test runner](https://nodejs.org/docs/latest-v24.x/api/test.html), [Playwright fixtures](https://playwright.dev/docs/test-fixtures), [isolasi browser](https://playwright.dev/docs/browser-contexts), [initdb](https://www.postgresql.org/docs/17/app-initdb.html), [pg_ctl](https://www.postgresql.org/docs/17/app-pg-ctl.html), serta guide Playwright/distDir Next 16.4.2 yang terpasang.
+Rehearsal integrasi membuat build produksi tanpa env hosted, dengan konfigurasi
+PostCSS disalin eksplisit. Untuk build aplikasi development sendiri:
 
+```sh
+pnpm build
+pnpm start
+pnpm test:ui
+pnpm test:metrics
+```
 
-## Verifikasi T043–T051 / CP-18 — 2 November 2026
+Untuk menguji budget dari snapshot baru tanpa konfigurasi provider:
 
-`pnpm test:all` lulus **36 unit, 68 integration dan 35 e2e** tanpa retry. Lint, TypeScript dan build production normal juga lulus. Regresi P1/SEO ada pada `p1-policy.test.mjs`, `seo.test.mjs`, `p1.test.mjs`, `zz-seed.test.mjs` dan `p1-seo.spec.ts`. Log run gabungan disimpan lokal di `artifacts/t043-t051-full.log`; screenshot galeri mobile di `artifacts/T044-mobile.png`. Log berisi fault injection yang disengaja; nilai kelulusan dilihat dari assertion dan exit code, bukan ketiadaan kata ERROR.
+```sh
+pnpm test:performance
+```
 
-Harness membandingkan seed, pointer terbit, audit dan hash file PNG/PDF setelah restart aplikasi serta PostgreSQL native miliknya. Database direset/reseed antara integration dan browser supaya Pages singleton tetap terisolasi. Target dan media hanya dibersihkan setelah guard role/database/marker lulus. Mode `pnpm demo [--benchmark]` memakai fondasi yang sama dan menahan server sampai Ctrl+C; [panduan demo](demo-data.md). Jangan jalankan dua harness/demo bersamaan karena memakai `.next-test`.
+Perintah ini menyalin source allowlist ke build disposable tanpa `.env.local`,
+menghapus environment provider sebelum build, menjalankan build/TypeScript,
+lalu regresi beranda dan metrics secara serial. Ia selalu memakai Chromium
+Playwright yang dipatok repo, mengabaikan override channel/executable, dan
+mempertahankan budget median minimal 90 pada tiga run Lighthouse. Hasil tahapan
+ada di `artifacts/local-performance/run-*/`; raw metrics tetap pada
+`artifacts/local-metrics/run-*/`. Server milik runner dihentikan pada akhir run,
+termasuk ketika tes gagal. Docker dan akun/provider hosted tidak diperlukan.
+Perintah ini dijalankan terpisah dari `test:all` agar pengukuran tidak bersamaan
+dengan build atau suite browser lain.
 
-Supabase menerima 17 migrasi, tanpa seed P1. Pemeriksaan TLS/izin schema dijelaskan di [laporan T051](reports/T051.md). Seluruh hasil ini menutup CP-16–CP-18 pada cakupan tugas; audit keamanan, izin lintas semua collection, waktu/race, aksesibilitas menyeluruh dan Lighthouse masih T052–T058.
+`test:ui` membutuhkan server loopback aktif; `UI_BASE_URL` default
+`http://127.0.0.1:3000`. Ia memeriksa responsive, anchor, keyboard/fokus,
+reduced motion, reflow 200% dan axe. `test:metrics` menjalankan Pa11y HTMLCS pada
+beranda/login dan tiga run Lighthouse mobile pada beranda. Laporan tersimpan
+di subfolder run baru dalam `artifacts/local-metrics/`; budget median Performance
+minimal 90. Sebutkan dataset lewat `UI_METRICS_DATASET` dan jangan menyamakan TBT
+dengan INP. Default browser dipatok Playwright; `CHROME_PATH` dapat memilih
+binary lain untuk perbandingan yang dilaporkan dengan versi dan benchmark index.
+Jalankan benchmark terpisah setelah suite browser/build selesai. Runner metrics
+menolak URL hosted; gunakan server loopback dari build disposable.
 
+Catat konfigurasi **saat build** selain environment saat start. Next meng-inline
+`NEXT_PUBLIC_*`, sehingga menghapus URL Supabase saat start tidak mengubah build
+fixture menjadi build tanpa provider. Bedakan pengukuran provider sehat, provider
+mati (menunggu fallback), dan tanpa konfigurasi provider. Laporan metrics juga
+mencatat Speed Index, TTFB observasi dan warning Lighthouse; LCP simulasi saja
+tidak cukup untuk menilai latensi yang dialami pengguna.
 
-## Verifikasi final T052–T063 / CP-23 — 2 November 2026
+Pengujian NVDA/VoiceOver nyata, zoom browser, forced colors, dan keyboard
+internal iframe CAPTCHA tetap perlu bukti manual dengan pasangan browser/AT
+yang disebutkan. Otomatisasi tidak membuktikan kepatuhan seluruh WCAG.
 
-`pnpm test:all` lulus 39 unit, 80 integration dan 42 browser tanpa retry/skip. Gate lint/typecheck/build lulus. Runtime error/404/privasi, log redaction, matriks lintas collection, clock/barrier, 18 URL × lima viewport dan axe/keyboard/200% diuji. Tambahan fault UI ulang sesudah Next Link lulus. Restart data/media dan restore ke DB/storage baru diperiksa, termasuk 80 tabel/checksum/ACL. Frozen install/build/seed/naskah demo dari source baru tanpa .env.local lulus. Lighthouse default mobile empat median 88/87/86/89. Lihat [laporan final](reports/T063.md), [audit FR/AC](qa/mvp-acceptance.md), dan raw log `artifacts/t063-cold-start-full.log` (39 unit/ringkasan) dan `artifacts/t063-final-runtime.log` (integration/browser/restore).
+Regresi beranda juga memeriksa preload kedua font lokal, satu download per font,
+kesesuaian fingerprint dengan byte font, MIME, cache immutable/conditional 304,
+serta memastikan cache font tidak diterapkan pada HTML dinamis. Regresi hash,
+Back/reload, keyboard dan responsive tetap dijalankan dengan assertion semula.
 
-Suite browser diperluas menjadi 42 tes; batas proses harness menjadi 480 detik agar seluruh suite selesai (run aktual final 4.8 menit), tanpa retry/skip atau mengurangi assertion akses. Loading ditempatkan pada halaman partnership agar status 404 detail tidak berubah menjadi streaming 200. Satu temuan target klik footer diperbaiki dan seluruh suite diulang sampai lulus. Temuan dependency nonkritis, pembaca layar manual serta hosting produksi tetap memiliki batas pada laporan masing-masing.
+## CI dan bukti
 
-Regresi final mencakup inisialisasi Payload dari SSR `/admin/login` sebelum API pada setiap start/restart. Unit dua instance modul memperlihatkan kegagalan identitas Symbol sebelum perbaikan dan lulus sesudahnya, dengan JSON context palsu tetap ditolak. Lima trusted marker server memakai registry Symbol bernamespace. Bukti akhir menggantikan angka 38 unit pada run awal finalisasi: **39 unit / 80 integration / 42 browser**. Tidak ada retry/skip; demo baru dan Lighthouse diulang setelah perbaikan.
+`.github/workflows/quality.yml` memasang versi tooling yang dipatok lalu
+menjalankan lint, unit, audit dependency dan rehearsal lokal serial. Workflow
+tidak memiliki secret hosted, write permission, atau job deployment.
+
+Log/screenshot disimpan pada `artifacts/`; log provider dan file akun fixture
+di `.tools/<run>/` bersifat privat dan diabaikan Git. Jangan unggah folder
+`.tools`, raw credential, cookie, signed upload URL, atau backup sebagai artefak CI.
+Kegagalan menghasilkan exit nonzero, tanpa retry otomatis atau assertion akses
+yang dinonaktifkan. Setelah interupsi paksa, identifikasi stack run yang tepat
+sebelum cleanup manual; jangan memakai prune atau penghapusan menyeluruh.
