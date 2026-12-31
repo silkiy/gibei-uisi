@@ -6,7 +6,7 @@ import { readIntentJson, parseIntentInput, readUploadBytes, UUID } from './uploa
 import { QUARANTINE_BUCKET, parseUploadIntent, loadUploadIntent, cleanupUploadIntent,
   reconcileUploadIntents, appliedAsset, type UploadIntent } from './upload-intent-store.ts';
 
-export interface IntentRouteDependencies extends AssetUploadRouteDependencies {
+interface IntentRouteDependencies extends AssetUploadRouteDependencies {
   supabaseUrl: string | undefined;
   fetchImpl?: typeof fetch;
 }
