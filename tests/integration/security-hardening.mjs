@@ -1,3 +1,4 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Actual production-browser security contract. Run serially with all Auth tests.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -5,7 +6,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const fixture = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
-assert.equal(fixture.apiUrl, 'http://127.0.0.1:55421');
+assertReleaseApi(fixture.apiUrl);
 const base = process.env.LOCAL_APP_URL ?? 'http://127.0.0.1:3102';
 assert.equal(new URL(base).hostname, '127.0.0.1');
 const expected = { 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff',
@@ -23,8 +24,8 @@ for (const path of ['/', '/admin/login', '/publikasi/res-1', '/missing-hardening
   assert.ok(nonce && !nonces.has(nonce), 'nonce must be fresh and server-generated');
   nonces.add(nonce);
 }
-const { chromium } = await import(pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href);
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const { chromium } = await import(process.env.UI_PLAYWRIGHT_MODULE ? pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href : 'playwright');
+const browser = await chromium.launch({ channel: process.env.UI_BROWSER_CHANNEL || undefined, headless: true });
 try {
   const context = await browser.newContext();
   const page = await context.newPage();
