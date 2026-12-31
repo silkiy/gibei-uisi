@@ -69,8 +69,23 @@ export async function checkActiveNavigation(page, baseURL) {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto(`${baseURL}/#divisi`, { waitUntil: 'networkidle' });
   await expectActive('divisi');
-  await page.getByRole('button', { name: 'Buka menu navigasi' }).click();
+  // The sticky toggle is already visible. Locator auto-scrolling in the pinned
+  // browser shifts the page before clicking; exercise the visible pointer target.
+  const toggle = page.getByRole('button', { name: 'Buka menu navigasi' });
+  const toggleBox = await toggle.boundingBox();
+  assert.ok(toggleBox && toggleBox.y >= 0 && toggleBox.y + toggleBox.height <= 812);
+  const point = { x: toggleBox.x + toggleBox.width / 2, y: toggleBox.y + toggleBox.height / 2 };
+  assert.equal(
+    await page.evaluate(({ x, y }) =>
+      document.elementFromPoint(x, y)?.closest('button')?.getAttribute('aria-controls'), point),
+    'main-navigation',
+    'The visible pointer target must be the menu toggle',
+  );
+  const scrollBeforeMenu = await page.evaluate(() => scrollY);
+  await page.mouse.click(point.x, point.y);
+  assert.equal(await page.getByRole('button', { name: 'Tutup menu navigasi' }).getAttribute('aria-expanded'), 'true');
   await expectActive('divisi');
+  assert.equal(await page.evaluate(() => scrollY), scrollBeforeMenu, 'Opening the visible menu must preserve scroll');
   await navigation.getByRole('link', { name: 'Kegiatan', exact: true }).click();
   await expectActive('kegiatan');
   assert.equal(
