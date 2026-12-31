@@ -1,3 +1,4 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Opt-in real Next.js HTTP/SSR-cookie test, using only disposable local fixtures.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -5,7 +6,7 @@ import { createServerClient } from '@supabase/ssr';
 
 assert.ok(process.env.LOCAL_SUPABASE_FIXTURE, 'LOCAL_SUPABASE_FIXTURE is required');
 const fixture = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
-assert.equal(fixture.apiUrl, 'http://127.0.0.1:55421', 'local Supabase only');
+assertReleaseApi(fixture.apiUrl);
 const base = process.env.LOCAL_APP_URL ?? 'http://127.0.0.1:3101';
 const parsed = new URL(base);
 assert.equal(parsed.hostname, '127.0.0.1', 'local Next.js only');
@@ -43,22 +44,32 @@ try {
   // Exercise the approved upper bound through Next proxy + real Storage, not just the pure handler.
   const bytes = new Uint8Array(20 * 1024 * 1024);
   bytes.set(new TextEncoder().encode('%PDF-1.4\n%%EOF\n'));
-  const form = new FormData();
-  form.set('file', new File([bytes], 'local-limit-test.pdf', { type: 'application/pdf' }));
-  form.set('kind', 'pdf');
-  form.set('alt', 'Contoh signature fixture lokal');
-  const upload = await fetch(`${base}/api/admin/assets`, { method: 'POST', headers, body: form });
+  const begun = await fetch(`${base}/api/admin/assets/intents`, { method:'POST',
+    headers:{...headers,'content-type':'application/json'},body:JSON.stringify({
+      requestKey:crypto.randomUUID(),kind:'pdf',name:'local-limit-test.pdf',mime:'application/pdf',
+      size:bytes.byteLength,alt:'Contoh signature fixture lokal',
+    }) });
+  assert.equal(begun.status,201);
+  const intent=await begun.json();
+  const direct=await fetch(intent.uploadUrl,{method:'PUT',headers:{apikey:fixture.publishableKey,'content-type':'application/pdf'},body:bytes});
+  assert.equal(direct.ok,true);
+  const upload = await fetch(`${base}/api/admin/assets/intents/finalize`, { method:'POST',
+    headers:{...headers,'content-type':'application/json'},body:JSON.stringify({intentId:intent.intentId}) });
   const asset = await upload.json();
   assert.equal(upload.status, 201, JSON.stringify(asset));
   try {
     assert.equal(asset.sizeBytes, bytes.length);
     assert.equal('storagePath' in asset, false);
     assert.equal('bucket' in asset, false);
+    const served=await fetch(`${base}/api/assets/${asset.id}`,{headers:{cookie}});
+    assert.equal(served.status,200);
+    assert.equal((await served.arrayBuffer()).byteLength,bytes.length);
+    assert.equal((await fetch(`${base}/api/admin/assets`,{method:'POST',headers})).status,410,'legacy multipart ingress retired');
   } finally {
     const deleted = await fetch(`${base}/api/admin/assets/${asset.id}`, { method: 'DELETE', headers });
     assert.equal(deleted.status, 200, JSON.stringify(await deleted.json()));
   }
-  console.log('PASS: 20 MiB PDF-signature fixture passes actual Next proxy/upload/Storage/delete; no private path returned.');
+  console.log('PASS: 20 MiB PDF via small Next JSON + direct private Storage + validated final/stream/delete; legacy ingress retired.');
 } finally {
   for (const client of sessions) await client.auth.signOut({ scope: 'local' });
 }

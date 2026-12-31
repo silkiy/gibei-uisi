@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { SITE_LOCATION } from '../../src/content/site-location.ts';
 
 export async function checkHeroSection(page, baseURL) {
   const checks = [];
@@ -12,6 +13,11 @@ export async function checkHeroSection(page, baseURL) {
       'Edukasi & Literasi Pasar Modal Terpercaya untuk Generasi Muda',
     );
     assert.match(await hero.locator('#statistics-note').innerText(), /data contoh/i);
+    assert.equal(await hero.getByRole('img').count(), 0, 'Text-only hero must not expose an empty image role');
+    if (width >= 1024) {
+      await hero.getByText(`${SITE_LOCATION.campus} • ${SITE_LOCATION.city}`, { exact: true }).waitFor();
+      assert.ok((await page.locator('#tentang').innerText()).includes(`${SITE_LOCATION.campus} ${SITE_LOCATION.address}`));
+    }
     for (const [name, target] of [
       ['Jelajahi Edukasi & Riset', 'publikasi'],
       ['Tentang Organisasi', 'tentang'],

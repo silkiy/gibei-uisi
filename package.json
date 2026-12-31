@@ -5,7 +5,7 @@
   "type": "module",
   "packageManager": "pnpm@10.24.0",
   "engines": {
-    "node": "24.22.1"
+    "node": "24.x"
   },
   "scripts": {
     "dev": "next dev --webpack --hostname 127.0.0.1",
@@ -13,7 +13,18 @@
     "start": "next start --hostname 127.0.0.1",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "next typegen && tsc --noEmit",
-    "test:ui": "node tests/browser/beranda.mjs"
+    "test:unit": "node --test tests/unit/*.test.ts",
+    "test:integration": "node tests/run-tests.mjs integration",
+    "test:e2e": "node tests/run-tests.mjs integration",
+    "test:sql": "node tests/run-tests.mjs sql",
+    "test:quarantine": "node tests/run-tests.mjs quarantine",
+    "test:captcha": "node tests/run-tests.mjs captcha",
+    "test:layout": "node tests/run-tests.mjs layout",
+    "test:all": "node tests/run-tests.mjs all",
+    "test:ui": "node tests/browser/beranda.mjs",
+    "test:metrics": "node tests/browser/local-metrics.mjs",
+    "test:performance": "node tests/browser/performance-local.mjs",
+    "check:deploy": "node scripts/check-deployment.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
@@ -23,14 +34,25 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@tailwindcss/postcss": "4.3.3",
     "@types/node": "24.10.1",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "eslint": "9.39.5",
     "eslint-config-next": "16.4.6",
+    "lighthouse": "13.9.1",
+    "pa11y": "10.0.0",
+    "playwright": "1.64.1",
     "postcss": "8.5.28",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3"
+  },
+  "pnpm": {
+    "overrides": {
+      "js-yaml@4.3.2": "4.3.3",
+      "minimatch@11.0.13": "11.0.31",
+      "@isaacs/nonrecursive-glob-match@1.1.0": "1.1.11"
+    }
   }
 }

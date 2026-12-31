@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { handleAssetUpload, handleAssetReplace } from '../../src/lib/admin/asset-upload.ts';
+import { handleAssetUpload, handleAssetReplace } from '../../src/lib/admin/legacy-asset-upload.ts';
 import { AdminDeniedError } from '../../src/lib/admin/auth.ts';
 import { MAX_ASSET_SIZE_BYTES } from '../../src/lib/admin/asset-validation.ts';
 

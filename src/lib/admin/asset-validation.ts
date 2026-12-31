@@ -204,7 +204,7 @@ function originalExtension(name: string): string {
   return lastDot < 0 ? '' : name.slice(lastDot).toLowerCase();
 }
 
-function validateOriginalName(value: unknown): string {
+export function validateOriginalName(value: unknown): string {
   if (typeof value !== 'string') throw new AssetValidationError('File name is required.');
   if (value.length === 0 || value.length > 255) throw new AssetValidationError('File name is invalid.');
   if (value.trim() !== value || value.trim().length === 0) throw new AssetValidationError('File name is invalid.');

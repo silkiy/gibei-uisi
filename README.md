@@ -25,7 +25,7 @@ dalam snapshot lokal yang disebut di bagian pemulihan; jangan salin ke Git.
 Gunakan Node.js `24.22.1` (lihat `.node-version`) dan pnpm `10.24.0`.
 
 ```sh
-pnpm install --frozen-lockfile
+pnpm install --frozen-lockfile --ignore-scripts
 pnpm dev
 ```
 
@@ -60,7 +60,7 @@ pnpm start
 - `src/lib/admin/` dan `src/lib/supabase/`: kontrak, validasi, seed, auth, akses data, dan client Supabase.
 - `supabase/migrations/`: skema admin dashboard, RLS, dan seed contoh.
 - `src/app/globals.css`: token visual dan layout mobile-first 320 px–ultrawide.
-- `src/assets/fonts/`: Inter dan Plus Jakarta Sans lokal beserta lisensi OFL.
+- `public/fonts/`: Inter dan Plus Jakarta Sans lokal beserta lisensi OFL; URL font memakai fingerprint konten.
 - `public/images/`: logo hasil ekspor Stitch.
 - `tests/unit/` dan `tests/browser/`: unit test Node serta regresi responsif, menu, keyboard, dan axe.
 - `docs/` dan `tasks/`: PRD, rencana rebuild, laporan Sprint 2, dan histori v1.
@@ -87,8 +87,25 @@ ke data produksi lama.
 
 4. Isi `NEXT_PUBLIC_SUPABASE_URL` dan
    `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` pada `.env.local`.
-5. Jangan pernah menyimpan `service_role` key atau secret database pada variabel
-   `NEXT_PUBLIC_*`.
+5. Buat widget Turnstile dengan hostname development yang dipakai browser
+   (misalnya `localhost`). Isi public site key pada
+   `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. Secret widget hanya dipasang di pengaturan
+   **Supabase Auth > CAPTCHA**, lalu aktifkan provider Turnstile di proyek
+   development yang sama. Widget saja tidak melindungi endpoint Auth langsung.
+6. Aktifkan satu akun admin sesuai [panduan admin](docs/admin-dashboard.md).
+   Restart `pnpm dev` setelah mengubah environment. Buka `/admin/login`, selesaikan
+   widget, dan pastikan login menuju Ringkasan. Tanpa konfigurasi CAPTCHA,
+   form sengaja dinonaktifkan dengan pesan konfigurasi belum tersedia.
+7. Jangan menyimpan `service_role`, secret Turnstile atau secret database pada
+   variabel `NEXT_PUBLIC_*`. Untuk preflight hosted, isi `APP_ORIGIN` dengan
+   origin HTTPS yang tepat; [runbook](docs/deployment-runbook.md) menjelaskan
+   pemisahan environment dan hostname Preview/Production.
+
+Tes otomatis membuat proyek Auth lokal disposable dengan dummy key resmi.
+`ADMIN_LOCAL_CAPTCHA_BYPASS` hanya dipasang oleh runner fixture yang menjamin
+target loopback; jangan menambahkannya ke `.env.local` development atau hosted.
+Jalankan [kontrak pengujian v2](docs/testing.md) untuk membuktikan jalur login
+tanpa memakai akun atau mengubah konfigurasi hosted.
 
 Client browser tersedia di `src/lib/supabase/client.ts`; client server berbasis
 cookie ada di `src/lib/supabase/server.ts`. Migration hanya dijalankan pada target
@@ -134,14 +151,13 @@ perpindahan selesai. Mitra dan footer tetap mengikuti panjang isinya.
 Kontrak UI: [Beranda v2](docs/technical/beranda-ui.md).
 Hasil runtime dan batas verifikasi: [laporan Beranda](docs/reports/beranda-ui.md).
 
-Jalankan `pnpm test:ui` dengan server aktif. Skrip memakai Playwright dan
-`@axe-core/playwright` yang tersedia pada lingkungan tool, tanpa menambah
-dependency aplikasi. Jika modul tersedia di luar project, arahkan
-`UI_PLAYWRIGHT_MODULE` dan `UI_AXE_MODULE` ke berkas entry modul tersebut.
-`UI_BASE_URL` opsional (default `http://127.0.0.1:3000`), dan
-`UI_BROWSER_CHANNEL` default `chrome`. Bukti/screenshot ditulis ke
-`artifacts/beranda-ui/` yang diabaikan Git. Contoh perintah lokal ada pada laporan.
-Bukti suite browser terakhir ada di [docs/sprint2-evidence/](docs/sprint2-evidence/).
+Tooling browser dipatok di devDependencies dan lockfile. Setelah install, jalankan
+`pnpm exec playwright install chromium`, lalu `pnpm test:ui` dengan server lokal
+aktif. Default memakai Chromium milik Playwright; `UI_BROWSER_CHANNEL=chrome`
+opsional untuk Chrome yang sudah terpasang. `UI_BASE_URL` default
+`http://127.0.0.1:3000`. Bukti ditulis ke `artifacts/beranda-ui/` yang diabaikan
+Git. Perintah unit, integrasi, CAPTCHA, accessibility dan CI ada pada
+[kontrak pengujian v2](docs/testing.md); hasil v1 disimpan sebagai arsip.
 
 ## Pemulihan implementasi lama
 

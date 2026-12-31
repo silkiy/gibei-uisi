@@ -1,3 +1,4 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Opt-in, disposable local Auth/PostgREST test. No hosted project or service-role client.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,7 +9,7 @@ import { readPublishedDivisions } from '../../src/lib/admin/public-divisions.ts'
 
 assert.ok(process.env.LOCAL_SUPABASE_FIXTURE);
 const fixture = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
-assert.equal(fixture.apiUrl, 'http://127.0.0.1:55421');
+assertReleaseApi(fixture.apiUrl);
 const client = () => createClient(fixture.apiUrl, fixture.publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const admin = client(), nonadmin = client(), anon = client();
 async function login(target, kind) {

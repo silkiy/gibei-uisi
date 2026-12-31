@@ -6,9 +6,9 @@ import { pathToFileURL } from 'node:url';
 
 const base = process.env.LOCAL_APP_URL ?? 'http://127.0.0.1:3101';
 assert.equal(new URL(base).hostname, '127.0.0.1');
-const { chromium } = await import(pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href);
-const { default: AxeBuilder } = await import(pathToFileURL(resolve(process.env.UI_AXE_MODULE)).href);
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const { chromium } = await import(process.env.UI_PLAYWRIGHT_MODULE ? pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href : 'playwright');
+const { default: AxeBuilder } = await import(process.env.UI_AXE_MODULE ? pathToFileURL(resolve(process.env.UI_AXE_MODULE)).href : '@axe-core/playwright');
+const browser = await chromium.launch({ channel: process.env.UI_BROWSER_CHANNEL || undefined, headless: true });
 const context = await browser.newContext();
 const page = await context.newPage();
 page.setDefaultNavigationTimeout(90000);

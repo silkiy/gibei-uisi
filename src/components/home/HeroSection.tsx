@@ -1,4 +1,5 @@
 import { Icon } from '@/components/site/Icon';
+import { SITE_LOCATION } from '@/content/site-location';
 
 const statistics = [
   { value: '1,200+', label: 'Mahasiswa Terliterasi', valueClassName: 'text-[#0f172a]' },
@@ -78,10 +79,13 @@ export function HeroSection() {
         </div>
 
         <div
-          aria-label="Galeri Investasi BEI & Trading Lab UISI"
-          role="img"
           className="relative hidden min-h-[280px] overflow-hidden rounded-3xl border border-[#e2e8f0]/80 bg-white p-px shadow-[0_20px_25px_-5px_rgba(0,0,0,0.1),0_8px_10px_-6px_rgba(0,0,0,0.1)] sm:min-h-[320px] lg:col-span-5 lg:block lg:min-h-[368px]"
         >
+          <div className="px-8 pb-28 pt-20">
+            <p className="eyebrow">Ruang belajar pasar modal</p>
+            <p className="mt-4 text-3xl font-bold leading-tight text-slate-900">Belajar. Meneliti.<br />Bertumbuh bersama.</p>
+            <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-600">Dari literasi dasar hingga kajian mahasiswa, bangun pemahaman investasi yang analitis dan beretika.</p>
+          </div>
           <div className="absolute right-4 top-4 inline-flex items-center gap-1.5 rounded-full border border-[#f1f5f9] bg-white/90 px-[15px] py-[9px] shadow-sm backdrop-blur-[12px]">
             <span className="sr-only">Aktif:</span>
             <span className="text-[12px] font-semibold text-[#1e293b]">SPM &amp; Riset Aktif</span>
@@ -91,7 +95,7 @@ export function HeroSection() {
             <span aria-hidden="true" className="size-2.5 rounded-full bg-[#10b981]" />
             <span className="flex flex-col gap-0.5">
               <span className="text-[12px] font-bold text-[#0f172a]">Galeri Investasi Resmi BEI</span>
-              <span className="text-[11px] font-medium text-[#64748b]">Kampus B UISI • Gresik</span>
+              <span className="text-[11px] font-medium text-[#64748b]">{SITE_LOCATION.campus} • {SITE_LOCATION.city}</span>
             </span>
           </div>
         </div>

@@ -35,7 +35,7 @@ export function ContentAssetField({ label, value, assets, file = false, context,
     onChange(asset);
   }
   return (
-    <div className="my-4 min-w-0 space-y-3 rounded-md border border-slate-300 p-3 [overflow-wrap:anywhere]">
+    <div className="admin-asset-field min-w-0 rounded-md border border-slate-300 p-3 [overflow-wrap:anywhere]">
       <label htmlFor={id} className="block text-sm font-semibold">{label}</label>
       <select id={id} value={value ?? ''} onChange={(event) => change(choices.find((asset) => asset.id === event.target.value) ?? (uploaded?.id === event.target.value ? uploaded : null))}
         className="w-full min-w-0 rounded-md border border-slate-400 bg-white px-3 py-2 text-sm">

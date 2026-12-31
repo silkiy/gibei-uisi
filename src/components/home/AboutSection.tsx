@@ -1,4 +1,5 @@
 import { Icon, type IconName } from '@/components/site/Icon';
+import { SITE_LOCATION } from '@/content/site-location';
 
 const pillars: { icon: IconName; title: string; description: string }[] = [
   {
@@ -29,7 +30,7 @@ export function AboutSection() {
           <p className="eyebrow">Tentang GIBEI UISI</p>
           <h2 id="about-title">Jembatan Literasi Finansial di Lingkungan Kampus</h2>
           <p>
-            Berlokasi di Kampus B UISI Kompleks PT Semen Indonesia Tbk Gresik, GIBEI UISI
+            Berlokasi di {SITE_LOCATION.campus} {SITE_LOCATION.address}, GIBEI UISI
             menyediakan wadah pembelajaran pasar modal, riset pasar objektif, dan inkubasi talenta
             industri finansial.
           </p>

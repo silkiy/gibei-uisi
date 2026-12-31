@@ -5,6 +5,7 @@ import { redirect } from 'next/navigation';
 import { requireAdmin } from '@/lib/admin/auth';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 import { parseLoginInput, loginFailureMessage } from '@/lib/admin/login';
+import { resolveLoginCaptcha } from '@/lib/security/auth-captcha';
 
 export interface AdminActionState {
   error?: string;
@@ -12,7 +13,13 @@ export interface AdminActionState {
 }
 
 export async function login(_previousState: AdminActionState, formData: FormData): Promise<AdminActionState> {
-  const credentials = parseLoginInput(formData);
+  const captcha = resolveLoginCaptcha({
+    siteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL, localBypass: process.env.ADMIN_LOCAL_CAPTCHA_BYPASS,
+    vercel: process.env.VERCEL
+  });
+  if (captcha.kind === 'unavailable') return { error: 'Login belum tersedia. Hubungi pengelola untuk memeriksa konfigurasi keamanan.' };
+  const credentials = parseLoginInput(formData, { requireCaptcha: captcha.kind === 'turnstile' });
   if (!credentials) return { error: 'Data login tidak valid.' };
 
   try {

@@ -4,6 +4,7 @@ import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import type { AssetKind } from '@/lib/admin/contracts';
 import type { SafeAssetResponse } from '@/lib/admin/assets';
 import { ASSET_UPLOAD_ACCEPT } from '@/lib/admin/asset-validation';
+import { uploadAssetDirect } from '@/lib/admin/direct-upload';
 
 const ASSET_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -54,6 +55,7 @@ export function AssetUpload({
   const captionId = `${idPrefix}-caption`;
   const titleId = `${idPrefix}-title`;
   const fileRef = useRef<HTMLInputElement>(null);
+  const requestRef = useRef<{ file: File; fingerprint: string; key: string } | null>(null);
   const deleteButtonRef = useRef<HTMLButtonElement>(null);
   const confirmButtonRef = useRef<HTMLButtonElement>(null);
   const [internalAssetId, setInternalAssetId] = useState<string | null>(assetId ?? null);
@@ -124,19 +126,19 @@ export function AssetUpload({
     setBusy(true);
     setError('');
     setStatus('');
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('alt', alt.trim());
-    if (caption.trim()) formData.append('caption', caption.trim());
-    if (title.trim()) formData.append('title', title.trim());
-    if (!replacing) formData.append('kind', kind);
+    const fingerprint = JSON.stringify([kind,currentAssetId,alt.trim(),caption.trim(),title.trim()]);
+    if (requestRef.current?.file !== file || requestRef.current.fingerprint !== fingerprint) {
+      requestRef.current = { file, fingerprint, key: crypto.randomUUID() };
+    }
 
     let succeeded = false;
     let notifyAsset: SafeAssetResponse | null = null;
     try {
-      const response = await fetch(replacing && currentAssetId ? assetUrl(currentAssetId) : '/api/admin/assets', {
-        method: replacing ? 'PUT' : 'POST',
-        body: formData,
+      const response = await uploadAssetDirect(file, { requestKey: requestRef.current.key, kind,
+        assetId: replacing && currentAssetId ? currentAssetId : null, alt: alt.trim(),
+        caption: caption.trim() || null, title: title.trim() || null }, {
+        supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+        publishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
       });
       const body: unknown = await response.json().catch(() => null);
       const responseBody = bodyRecord(body);
@@ -248,7 +250,7 @@ export function AssetUpload({
   }
 
   return (
-    <section className="rounded-lg border border-slate-200 bg-white p-4" aria-labelledby={`${idPrefix}-heading`}>
+    <section className="admin-asset-upload rounded-lg border border-slate-200 bg-white p-4" aria-labelledby={`${idPrefix}-heading`}>
       <p id={`${idPrefix}-heading`} className="text-sm font-semibold text-slate-950">{label}</p>
       <form onSubmit={handleUpload} className="mt-4 space-y-3" noValidate={false}>
         <div>

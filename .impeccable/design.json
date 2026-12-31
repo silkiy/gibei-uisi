@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-31T12:11:16.942Z",
+  "title": "Design System: GIBEI UISI v2",
+  "extensions": {
+    "shadows": [
+      {
+        "name": "button",
+        "value": "0 1px 2px rgb(15 23 42 / 6%)",
+        "purpose": "Tombol publik."
+      }
+    ],
+    "motion": [
+      {
+        "name": "button-state",
+        "value": "background-color .2s, border-color .2s",
+        "purpose": "Keadaan tombol; reduced motion menonaktifkan transisi."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "hero-columns",
+        "value": "1024px"
+      },
+      {
+        "name": "desktop-navigation",
+        "value": "1200px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Button primary",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Tombol publik primary dari stylesheet aplikasi.",
+      "html": "<button type=\"button\" class=\"ds-button ds-primary\">Jelajahi Edukasi & Riset</button>",
+      "css": ".ds-button { display: inline-flex; justify-content: center; align-items: center; gap: 12px; min-height: 48px; padding: 12px 22px; border: 1px solid transparent; border-radius: 12px; font-weight: 650; font-size: 14px; line-height: 1.5; text-align: center; transition: background-color .2s, border-color .2s; font-family:var(--font-inter, Inter),Arial,sans-serif; cursor:pointer; } .ds-primary { color: white; background: var(--brand); box-shadow: 0 1px 2px rgb(15 23 42 / 6%); } .ds-primary:hover { background: var(--brand-hover); } .ds-button:focus-visible { outline: 3px solid var(--brand); outline-offset: 5px; border-radius: 4px; } .ds-button:disabled { background: #edf2f7; color: #59687b; border-color: var(--line); box-shadow: none; }"
+    },
+    {
+      "name": "Button secondary",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Tombol publik secondary dari stylesheet aplikasi.",
+      "html": "<button type=\"button\" class=\"ds-button ds-secondary\">Tentang Organisasi</button>",
+      "css": ".ds-button { display: inline-flex; justify-content: center; align-items: center; gap: 12px; min-height: 48px; padding: 12px 22px; border: 1px solid transparent; border-radius: 12px; font-weight: 650; font-size: 14px; line-height: 1.5; text-align: center; transition: background-color .2s, border-color .2s; font-family:var(--font-inter, Inter),Arial,sans-serif; cursor:pointer; } .ds-secondary { background: white; color: #334155; border-color: #dce3ec; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); } .ds-secondary:hover { background: var(--surface); } .ds-button:focus-visible { outline: 3px solid var(--brand); outline-offset: 5px; border-radius: 4px; } .ds-button:disabled { background: #edf2f7; color: #59687b; border-color: var(--line); box-shadow: none; }"
+    },
+    {
+      "name": "Login input",
+      "kind": "input",
+      "description": "Input login berlabel, dengan tinggi dan fokus dari CSS module.",
+      "html": "<label class=\"ds-label\" for=\"ds-email\">Email</label><input class=\"ds-input\" id=\"ds-email\" type=\"email\" autocomplete=\"email\" placeholder=\"nama@example.com\">",
+      "css": ".ds-label { display: block; color: #2f495c; margin-bottom: 8px; font-size: 14px; font-weight: 600; } .ds-input { display: block; width: 100%; min-width: 0; min-height: 48px; padding: 11px 12px; border: 1px solid #a9bbc8; border-radius: 8px; background: #fff; color: #152e40; font-size: 16px; line-height: 1.5; box-sizing:border-box; font-family:var(--font-inter, Inter),Arial,sans-serif; } .ds-input:focus-visible { outline: 3px solid #007bb5; outline-offset: 4px; } .ds-input:disabled { background: #f3f6f8; }"
+    },
+    {
+      "name": "Public navigation",
+      "kind": "nav",
+      "description": "Tautan navigasi publik dengan keadaan aktif dan fokus.",
+      "html": "<nav class=\"ds-nav\" aria-label=\"Contoh navigasi\"><a href=\"#beranda\" aria-current=\"location\">Beranda</a><a href=\"#tentang\">Tentang</a></nav>",
+      "css": ".ds-nav { display:flex; gap:4px; color:var(--text,#475569); font-family:var(--font-inter,Inter),Arial,sans-serif; } .ds-nav a { display: flex; align-items: center; min-height: 44px; padding: 8px 12px; font-size: 14px; font-weight: 550; border-radius: 8px; text-decoration:none; } .ds-nav a[aria-current] { color:var(--brand,#006194); } .ds-nav a:hover { color: var(--brand); background: var(--brand-soft); } .ds-nav a:focus-visible { outline: 3px solid var(--brand); outline-offset: 5px; border-radius: 4px; }"
+    },
+    {
+      "name": "Pillar card",
+      "kind": "card",
+      "description": "Card pilar publik, border/radius dan tipografi dari implementasi.",
+      "html": "<article class=\"ds-card\"><h3>Literasi Pasar Modal</h3><p>Wadah pembelajaran mahasiswa.</p></article>",
+      "css": ".ds-card { min-width:0; border:1px solid var(--line,#e7edf4); border-radius:16px; padding: 28px; background: #fafcff; } .ds-card h3 { font-family:var(--font-jakarta,\"Plus Jakarta Sans\"),Arial,sans-serif; color:var(--ink,#0f172a); font-size:18px; font-weight:750; line-height:1.5; margin:4px 0 12px; letter-spacing:-.5px; } .ds-card p { font-size: 14px; color: var(--muted); line-height: 1.8; margin:0; font-family:var(--font-inter,Inter),Arial,sans-serif; }"
+    }
+  ],
+  "narrative": {
+    "overview": "Dokumen ini mencatat implementasi v2 yang sudah ada, bukan arah redesign baru.\nSumber utama: `../../src/app/globals.css`, `../../src/components/home/HeroSection.tsx`,\n`../../src/components/admin/admin.css` dan `../../src/app/admin/login/login.module.css`.\nDokumen T009/Payload v1 disimpan sebagai histori di [arsip v1](../../.impeccable/design-full.md).",
+    "dos": [
+      "Pertahankan identitas v2 dan token source saat refinement.",
+      "Uji keyboard, responsive dan aksesibilitas setelah perubahan tampilan."
+    ],
+    "donts": [
+      "Jangan menganggap data contoh atau hasil lab sebagai bukti hosted siap dirilis.",
+      "Jangan menerapkan gaya v1 dari arsip pada implementasi v2."
+    ]
+  }
+}

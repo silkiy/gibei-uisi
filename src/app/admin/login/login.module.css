@@ -27,6 +27,9 @@
 .passwordField input { padding-right: 112px; }
 .visibilityButton { position: absolute; inset: 3px 4px 3px auto; min-height: 42px; padding-inline: 8px; background: #fff; color: #005884; border: 0; border-radius: 5px; font-size: 12px; font-weight: 600; cursor: pointer; }
 .visibilityButton:hover { background: #edf5fa; }
+.captchaSection { display: grid; gap: 12px; min-width: 0; }
+.captchaWidget { display: grid; justify-items: center; width: 100%; min-width: 0; min-height: 65px; }
+.captchaStatus { margin: 0; color: #526575; font-size: 12px; line-height: 1.6; text-align: center; overflow-wrap: anywhere; }
 .submit { width: 100%; min-height: 48px; padding: 12px 20px; border: 1px solid #006194; border-radius: 8px; background: #006194; color: #fff; font-size: 14px; font-weight: 650; cursor: pointer; }
 .submit:hover:not(:disabled) { background: #004f7b; border-color: #004f7b; }
 .submit:disabled, .visibilityButton:disabled { cursor: wait; opacity: .65; }

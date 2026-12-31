@@ -112,3 +112,9 @@ export type AdminSectionId = (typeof ADMIN_SECTIONS)[number]['id'];
 export function isAdminSection(value: unknown): value is AdminSectionId {
   return ADMIN_SECTIONS.some((section) => section.id === value);
 }
+
+export function adminDocumentTitle(section?: readonly string[]): string {
+  if (section === undefined) return 'Ringkasan | Admin GIBEI UISI';
+  const current = section.length === 1 ? ADMIN_SECTIONS.find((item) => item.id === section[0]) : undefined;
+  return `${current?.label ?? 'Halaman tidak ditemukan'} | Admin GIBEI UISI`;
+}

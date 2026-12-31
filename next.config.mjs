@@ -1,3 +1,5 @@
+import { SITE_FONTS } from './src/content/site-fonts.mjs';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   headers() {
@@ -11,7 +13,10 @@ const nextConfig = {
         // Browsers ignore HSTS over HTTP. Do not opt unrelated subdomains into it.
         { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
       ],
-    }];
+    }, ...SITE_FONTS.map(({ href }) => ({
+      source: href,
+      headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],
+    }))];
   },
   // Preserve the actual authority for strict same-origin checks (including loopback hosts).
   skipProxyUrlNormalize: true,

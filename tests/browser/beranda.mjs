@@ -6,6 +6,7 @@ import { checkActiveNavigation } from './active-navigation.mjs';
 import { checkContactSection } from './contact-section.mjs';
 import { checkSectionViewport } from './section-viewport.mjs';
 import { checkHeroSection } from './hero-section.mjs';
+import { checkFontLoading } from './font-loading.mjs';
 const { chromium } = await import(
   process.env.UI_PLAYWRIGHT_MODULE
     ? pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href
@@ -20,7 +21,7 @@ const baseURL = process.env.UI_BASE_URL || 'http://127.0.0.1:3000';
 await fs.mkdir('artifacts/beranda-ui', { recursive: true });
 
 const browser = await chromium.launch({
-  channel: process.env.UI_BROWSER_CHANNEL || 'chrome',
+  channel: process.env.UI_BROWSER_CHANNEL || undefined,
   headless: true,
 });
 const result = {
@@ -46,8 +47,17 @@ try {
       result.badResponses.push({ url: response.url(), status: response.status() });
   });
   page.setDefaultTimeout(10000);
-  await page.goto(`${baseURL}/`, { waitUntil: 'networkidle', timeout: 60000 });
+  const homeResponse = await page.goto(`${baseURL}/`, { waitUntil: 'networkidle', timeout: 60000 });
+  for (const brand of await page.locator('a.brand').all()) {
+    const explicitName = await brand.getAttribute('aria-label');
+    const name = (explicitName ?? await brand.innerText()).replace(/\s+/g, ' ').trim().toLowerCase();
+    assert.match(await brand.ariaSnapshot(), /link "GIBEI UISI/, 'Brand must have a readable accessible name');
+    for (const text of await brand.locator('strong, .brand-caption').allTextContents()) {
+      assert.ok(name.includes(text.trim().toLowerCase()), 'Brand accessible name must include each visible text label');
+    }
+  }
   await page.evaluate(() => document.fonts.ready);
+  result.fonts = await checkFontLoading(page, homeResponse, baseURL);
   assert.equal(await page.locator('h1').count(), 1);
   assert.equal(await page.locator('.pillar-card').count(), 3);
   assert.equal(await page.locator('.division-card').count(), 8);
@@ -172,7 +182,7 @@ try {
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   result.interactions.push('Desktop/mobile resize resets menu');
   await toggle.click();
-  await page.locator('.site-header').getByRole('link', { name: 'GIBEI UISI — Beranda' }).click();
+  await page.locator('.site-header a.brand[href="#beranda"]').click();
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   await toggle.click();
   await page.locator('.site-header').getByRole('link', { name: 'Open Recruitment' }).focus();

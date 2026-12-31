@@ -1,12 +1,13 @@
 import { revalidatePath } from 'next/cache';
 import { requireAdmin } from '@/lib/admin/auth';
-import { handleAssetUpload } from '@/lib/admin/asset-upload';
+import { rejectLegacyAssetUpload } from '@/lib/admin/upload-intent-handlers';
 import { createSupabaseServerClient } from '@/lib/supabase/server';
 
 export async function POST(request: Request): Promise<Response> {
-  return handleAssetUpload(request, {
+  return rejectLegacyAssetUpload(request, {
     requireAdmin,
     createSupabaseServerClient,
     revalidatePath,
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
   });
 }
