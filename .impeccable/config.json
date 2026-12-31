@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "inter",
+        "files": [
+          "src/app/globals.css"
+        ],
+        "createdAt": "2026-12-31T11:59:59.891Z",
+        "reason": "Agent: Inter already appears in HEAD 36c8ada src/app/layout.tsx; this performance task preserves the existing typography and changes only loading/cache behavior."
+      },
+      {
+        "rule": "overused-font",
+        "value": "plus jakarta sans",
+        "files": [
+          "src/app/globals.css"
+        ],
+        "createdAt": "2026-12-31T12:00:06.711Z",
+        "reason": "Agent: Plus Jakarta Sans already appears in HEAD 36c8ada src/app/layout.tsx; the performance task retains the original font bytes and design instead of choosing a new typeface."
+      }
+    ]
+  }
+}
