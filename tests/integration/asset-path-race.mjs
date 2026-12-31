@@ -1,14 +1,16 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Opt-in real PostgREST/Storage regression for path takeover and concurrent replacements.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createClient } from '@supabase/supabase-js';
 import { requireAdmin } from '../../src/lib/admin/auth.ts';
-import { handleAssetUpload, handleAssetReplace, handleAssetDelete } from '../../src/lib/admin/asset-upload.ts';
+import { handleAssetUpload, handleAssetReplace } from '../../src/lib/admin/legacy-asset-upload.ts';
+import { handleAssetDelete } from '../../src/lib/admin/asset-upload.ts';
 
 assert.ok(process.env.LOCAL_SUPABASE_FIXTURE, 'LOCAL_SUPABASE_FIXTURE is required');
 const config = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
-assert.equal(config.apiUrl, 'http://127.0.0.1:55421', 'disposable local target only');
+assertReleaseApi(config.apiUrl);
 const admin = createClient(config.apiUrl, config.publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const user = config.users.find((value) => value.kind === 'admin');
 assert.equal((await admin.auth.signInWithPassword({ email: user.email, password: user.password })).error, null);
