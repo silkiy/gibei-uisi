@@ -22,7 +22,7 @@ export function EditorialAdmin({ section, records, assets }: { section: ContentS
     if (section === 'dokumentasi') return <DocumentationEditor {...props} />;
     return <MemberEditor {...props} />;
   }
-  return <div className="mt-5 space-y-6">
+  return <div className="admin-section-stack">
     <p className="text-sm text-slate-600">Hanya published yang tampil di beranda. Urutan kecil lebih dahulu; nilai sama diurutkan berdasarkan ID. Data contoh bukan konten resmi.</p>
     <p ref={status} tabIndex={-1} role="status" className="text-sm text-green-800">{feedback.ok ? feedback.message : ''}</p>
     <section aria-labelledby="new-content-heading" className="admin-create">
