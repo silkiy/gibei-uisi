@@ -96,7 +96,7 @@ function DeleteDivision({ division, onResult }: { division: AdminDivision; onRes
 export function DivisionsAdmin({ divisions }: { divisions: AdminDivision[] }) {
   const [feedback, setFeedback] = useState(initial);
   return (
-    <div className="mt-5 space-y-6">
+    <div className="admin-section-stack">
       <p className="text-sm text-slate-600">Hanya published yang tampil di beranda. Urutan kecil tampil lebih dahulu; nilai sama diurutkan berdasarkan ID. Judul dan tata letak section tidak berubah.</p>
       <p role="status" className="text-sm text-green-800">{feedback.ok ? feedback.message : ''}</p>
       <section aria-labelledby="new-division-title" className="admin-create">
