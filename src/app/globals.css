@@ -1,7 +1,14 @@
 @import 'tailwindcss';
 @source '../';
 
+@font-face { font-family: Inter; src: url('/fonts/inter-latin-3100e775e861.woff2') format('woff2'); font-display: swap; font-weight: 100 900; }
+@font-face { font-family: 'Inter Fallback'; src: local('Arial'); ascent-override: 89.79%; descent-override: 22.36%; line-gap-override: 0%; size-adjust: 107.89%; }
+@font-face { font-family: 'Plus Jakarta Sans'; src: url('/fonts/plus-jakarta-sans-latin-153fc85b7029.woff2') format('woff2'); font-display: swap; font-weight: 200 800; }
+@font-face { font-family: 'Jakarta Fallback'; src: local('Arial'); ascent-override: 98.16%; descent-override: 20.99%; line-gap-override: 0%; size-adjust: 105.75%; }
+
 :root {
+  --font-inter: 'Inter', 'Inter Fallback';
+  --font-jakarta: 'Plus Jakarta Sans', 'Jakarta Fallback';
   --brand: #006194;
   --brand-hover: #004f7b;
   --brand-soft: #f0f7ff;
