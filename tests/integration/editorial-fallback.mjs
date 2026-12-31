@@ -1,3 +1,4 @@
+import { releaseApiUrl } from '../support/local-target.mjs';
 // Run only after stopping the disposable local API, while its local Next app remains up.
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
@@ -6,9 +7,9 @@ import { seedDivisions, seedMembers, seedResearch, seedDocumentation } from '../
 const base = process.env.LOCAL_APP_URL ?? 'http://127.0.0.1:3101';
 assert.equal(new URL(base).hostname, '127.0.0.1');
 assert.equal(new URL(base).protocol, 'http:');
-await assert.rejects(fetch('http://127.0.0.1:55421/rest/v1/', { signal: AbortSignal.timeout(1000) }), 'stop the disposable API before this test');
+await assert.rejects(fetch(`${releaseApiUrl()}/rest/v1/`, { signal: AbortSignal.timeout(1000) }), 'stop the disposable API before this test');
 const { chromium } = await import(process.env.UI_PLAYWRIGHT_MODULE ? pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href : 'playwright');
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ channel: process.env.UI_BROWSER_CHANNEL || undefined, headless: true });
 try {
   const page = await browser.newPage();
   const response = await page.goto(`${base}/`, { waitUntil: 'networkidle', timeout: 30000 });
