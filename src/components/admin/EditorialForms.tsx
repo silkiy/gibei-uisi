@@ -5,7 +5,7 @@ import { saveContent, deleteContent } from '@/app/admin/(protected)/_actions/con
 import { contentLabel, type ContentRecord, type ContentResult } from '@/lib/admin/editorial-records';
 import type { ContentSection } from '@/lib/admin/editorial-validation';
 
-export const editorialControl = 'mt-1 w-full min-w-0 rounded-md border border-slate-400 bg-white px-3 py-2 text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900';
+const editorialControl = 'mt-1 w-full min-w-0 rounded-md border border-slate-400 bg-white px-3 py-2 text-slate-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900';
 const button = 'rounded-md border border-slate-400 px-4 py-2 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-900 disabled:opacity-50';
 const initial: ContentResult = { ok: false, message: '' };
 

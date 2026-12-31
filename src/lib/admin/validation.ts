@@ -3,10 +3,6 @@ import type { AssetKind, PublishStatus } from './contracts';
 const HTTPS = /^https:\/\/[^\s]+$/i; // hanya https untuk tautan keluar
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
-export function isNonEmptyString(value: unknown, max = 500): value is string {
-  return typeof value === 'string' && value.trim().length > 0 && value.length <= max;
-}
-
 /** Tautan keluar: hanya https. */
 export function isSafeHttpsUrl(value: unknown): value is string {
   return typeof value === 'string' && HTTPS.test(value.trim()) && !value.includes('\n');

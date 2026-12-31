@@ -3,7 +3,7 @@ import type { Asset } from './contracts.ts';
 import { isAllowedAssetMime, isAssetKind, isSafeStoragePath } from './validation.ts';
 
 export const ADMIN_ASSETS_BUCKET = 'admin-assets';
-export const SIGNED_URL_EXPIRES_IN = 60;
+const SIGNED_URL_EXPIRES_IN = 60;
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -78,7 +78,7 @@ export function toSafeAssetResponse(asset: Asset): SafeAssetResponse {
   };
 }
 
-export interface AssetReferences {
+interface AssetReferences {
   members: number;
   researchFile: number;
   researchCover: number;

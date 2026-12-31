@@ -223,8 +223,11 @@ try {
       assert.deepEqual((await new AxeBuilder({ page }).analyze()).violations, []);
     }
     await row().getByRole('button', { name: 'Hapus konten', exact: true }).click();
-    await row().getByRole('button', { name: 'Batal', exact: true }).waitFor();
-    assert.equal(await row().getByRole('button', { name: 'Batal', exact: true }).evaluate((node) => node === document.activeElement), true);
+    const cancel = row().getByRole('button', { name: 'Batal', exact: true });
+    await cancel.waitFor();
+    // Visibility precedes the animation-frame focus transfer in ContentDelete.
+    await page.waitForFunction((node) => node === document.activeElement, await cancel.elementHandle());
+    assert.equal(await cancel.evaluate((node) => node === document.activeElement), true);
     await page.keyboard.press('Escape');
     await row().getByRole('button', { name: 'Hapus konten', exact: true }).click();
     const deleteRequest = await submit(row().getByRole('button', { name: 'Ya, hapus konten', exact: true }), section);

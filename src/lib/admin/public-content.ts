@@ -50,7 +50,7 @@ export const staticResearch = (): ResearchCard[] => seedResearch.map((row) => ({
 export const staticDocumentation = (): DocumentationCard[] => seedDocumentation.map((row) => ({
   id: row.id, src: row.imagePath!, alt: row.alt, caption: row.caption,
 }));
-export interface PublicContent { members: MemberCard[]; research: ResearchCard[]; documentation: DocumentationCard[] }
+interface PublicContent { members: MemberCard[]; research: ResearchCard[]; documentation: DocumentationCard[] }
 
 /** No timestamps, ownership, private paths or draft rows leave this boundary. */
 export async function readPublicContent(client: SupabaseClient, section: ContentSection) {

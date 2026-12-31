@@ -19,7 +19,7 @@ export const isPlainText = (value: unknown, max: number): value is string =>
   !/[<>\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value);
 
 /** Plain article text is escaped at render time, not interpreted as markup. */
-export function parseArticleBody(value: unknown): string | null | false {
+function parseArticleBody(value: unknown): string | null | false {
   if (value === undefined || value === null) return null; // legacy records/forms
   if (typeof value !== 'string' || /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/u.test(value)) return false;
   const text = value.replace(/\r\n?/g, '\n'); // browser multipart normalizes newlines to CRLF

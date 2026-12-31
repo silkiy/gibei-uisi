@@ -31,7 +31,7 @@ export async function removeStorageObject(supabase: SupabaseClient, storagePath:
   }
 }
 
-export interface AssetCleanupResult {
+interface AssetCleanupResult {
   processed: number;
   completed: number;
   failed: number;

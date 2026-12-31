@@ -27,13 +27,13 @@ export class AssetValidationError extends Error {
   }
 }
 
-export interface ValidatedAssetContent {
+interface ValidatedAssetContent {
   mime: string;
   extension: string;
   sizeBytes: number;
 }
 
-export interface ValidatedAssetMetadata {
+interface ValidatedAssetMetadata {
   alt: string;
   caption: string | null;
   title: string | null;
