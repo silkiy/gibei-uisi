@@ -1,3 +1,4 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Opt-in actual admin/browser workflow. All content fixtures are owned/removed.
 import assert from 'node:assert/strict';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -7,12 +8,12 @@ import { createClient } from '@supabase/supabase-js';
 import { openAdminEditors } from './admin-ui-helpers.mjs';
 
 const f = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
-assert.equal(f.apiUrl, 'http://127.0.0.1:55421');
+assertReleaseApi(f.apiUrl);
 const base = process.env.LOCAL_APP_URL ?? 'http://127.0.0.1:3101';
 assert.equal(new URL(base).hostname, '127.0.0.1');
-const { chromium } = await import(pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href);
-const { default: AxeBuilder } = await import(pathToFileURL(resolve(process.env.UI_AXE_MODULE)).href);
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const { chromium } = await import(process.env.UI_PLAYWRIGHT_MODULE ? pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href : 'playwright');
+const { default: AxeBuilder } = await import(process.env.UI_AXE_MODULE ? pathToFileURL(resolve(process.env.UI_AXE_MODULE)).href : '@axe-core/playwright');
+const browser = await chromium.launch({ channel: process.env.UI_BROWSER_CHANNEL || undefined, headless: true });
 const context = await browser.newContext(), publicContext = await browser.newContext();
 const page = await context.newPage(), visitor = await publicContext.newPage();
 page.setDefaultTimeout(30000); page.setDefaultNavigationTimeout(90000); visitor.setDefaultNavigationTimeout(90000);
