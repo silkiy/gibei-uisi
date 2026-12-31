@@ -158,6 +158,21 @@ menampilkan error dengan Coba lagi, bukan artikel karangan. Unpublish/hapus
 menutup detail termasuk metadata, meskipun Next dapat mengirim respons streaming
 sebelum notFound.
 
+## Foto untuk web dan pertumbuhan daftar
+
+Batas gambar 5 MiB adalah pagar upload, bukan target ukuran foto yang dikirim ke
+pengunjung. Sebelum mengunggah, editor sebaiknya membuat salinan JPEG/WebP yang
+sudah dipotong sesuai kebutuhan, dengan lebar sekitar 1600 px; usahakan sampul
+awal sekitar 200 KiB bila kualitasnya mencukupi. Simpan foto sumber terpisah.
+Gateway tetap memeriksa publikasi setiap request; upload tidak otomatis membuat
+rendition atau cache publik. Ukur byte/latensi foto asli melalui Network sebelum
+menetapkan budget yang lebih ketat atau mengubah pipeline gambar.
+
+Pantau jumlah konten dan aset yang dimuat admin. Sebelum dataset membesar, ukur
+waktu query/render serta kelengkapan hasil, lalu tetapkan pagination dan ukuran
+halaman sesuai penggunaan. Jangan menaikkan batas Data API atau mengaktifkan
+cache sesi hanya untuk menyembunyikan daftar yang mulai lambat.
+
 ## Password, insiden dan backup
 
 - Reset password bukan fitur aplikasi. Pemilik mengelolanya lewat mekanisme
