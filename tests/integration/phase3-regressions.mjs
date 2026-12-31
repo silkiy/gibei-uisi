@@ -1,3 +1,4 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Opt-in real local regressions for the three Phase 3 review findings.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -8,16 +9,17 @@ import { createClient } from '@supabase/supabase-js';
 import { requireAdmin } from '../../src/lib/admin/auth.ts';
 import { mutateContent } from '../../src/lib/admin/editorial-records.ts';
 import { mutateDivision } from '../../src/lib/admin/divisions.ts';
-import { handleAssetUpload, handleAssetDelete } from '../../src/lib/admin/asset-upload.ts';
+import { handleAssetUpload } from '../../src/lib/admin/legacy-asset-upload.ts';
+import { handleAssetDelete } from '../../src/lib/admin/asset-upload.ts';
 import { openAdminEditors } from './admin-ui-helpers.mjs';
 
 assert.ok(process.env.LOCAL_SUPABASE_FIXTURE);
 const fixture = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
-assert.equal(fixture.apiUrl, 'http://127.0.0.1:55421');
+assertReleaseApi(fixture.apiUrl);
 const base = process.env.LOCAL_APP_URL ?? 'http://127.0.0.1:3101';
 assert.equal(new URL(base).hostname, '127.0.0.1'); assert.equal(new URL(base).protocol, 'http:');
 const { chromium } = await import(process.env.UI_PLAYWRIGHT_MODULE ? pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href : 'playwright');
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ channel: process.env.UI_BROWSER_CHANNEL || undefined, headless: true });
 const page = await browser.newPage();
 page.setDefaultTimeout(15000); page.setDefaultNavigationTimeout(60000);
 const user = fixture.users.find((entry) => entry.kind === 'admin');
@@ -62,11 +64,13 @@ async function rejectedPreserves(form, section) {
 async function holdAsset(id, method) {
   const held = Promise.withResolvers(), release = Promise.withResolvers(), done = Promise.withResolvers();
   releases.push(release);
-  const pattern = `**/api/admin/assets/${id}`;
+  const replacement = method === 'PUT';
+  const pattern = replacement ? '**/api/admin/assets/intents/finalize' : `**/api/admin/assets/${id}`;
   const handler = async (route) => {
-    if (route.request().method() !== method) return route.continue();
+    if (route.request().method() !== (replacement ? 'POST' : method)) return route.continue();
     try {
       const response = await route.fetch({ timeout: 15000 });
+      if (replacement && response.ok()) assert.equal((await response.json()).id,id,'held finalize replaces the expected asset');
       held.resolve(response.status());
       await release.promise;
       await route.fulfill({ response });
