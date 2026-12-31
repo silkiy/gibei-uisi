@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { handleAssetReplace, handleAssetDelete, removeStorageObject } from '../../src/lib/admin/asset-upload.ts';
+import { handleAssetReplace } from '../../src/lib/admin/legacy-asset-upload.ts';
+import { handleAssetDelete, removeStorageObject } from '../../src/lib/admin/asset-upload.ts';
 
 const PNG = Uint8Array.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 const id = '00000000-0000-0000-0000-000000000123';
