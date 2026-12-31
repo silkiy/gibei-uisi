@@ -1,3 +1,4 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Local browser regression; never run with a hosted Supabase configuration.
 import assert from 'node:assert/strict';
 import { readFileSync, mkdirSync } from 'node:fs';
@@ -13,12 +14,12 @@ import { openAdminEditors } from './admin-ui-helpers.mjs';
 
 assert.ok(process.env.LOCAL_SUPABASE_FIXTURE);
 const fixture = JSON.parse(readFileSync(process.env.LOCAL_SUPABASE_FIXTURE, 'utf8'));
-assert.equal(fixture.apiUrl, 'http://127.0.0.1:55421');
+assertReleaseApi(fixture.apiUrl);
 const base = process.env.LOCAL_APP_URL ?? 'http://127.0.0.1:3101';
 assert.equal(new URL(base).hostname, '127.0.0.1');
 const { chromium } = await import(process.env.UI_PLAYWRIGHT_MODULE ? pathToFileURL(resolve(process.env.UI_PLAYWRIGHT_MODULE)).href : 'playwright');
 const { default: AxeBuilder } = await import(process.env.UI_AXE_MODULE ? pathToFileURL(resolve(process.env.UI_AXE_MODULE)).href : '@axe-core/playwright');
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+const browser = await chromium.launch({ channel: process.env.UI_BROWSER_CHANNEL || undefined, headless: true });
 const context = await browser.newContext(), publicContext = await browser.newContext();
 const page = await context.newPage(), visitor = await publicContext.newPage();
 page.setDefaultTimeout(20000); page.setDefaultNavigationTimeout(60000);
@@ -61,7 +62,7 @@ async function upload(scope, label, bytes = png, name = 'photo.png', mimeType = 
   await widget.locator('input[type=file]').setInputFiles({ name, mimeType, buffer: bytes });
   await widget.getByLabel('Alt text wajib', { exact: true }).fill(`Alt ${label}`);
   const [response] = await Promise.all([
-    page.waitForResponse((response) => response.url().includes('/api/admin/assets') && ['POST', 'PUT'].includes(response.request().method())),
+    page.waitForResponse((response) => new URL(response.url()).pathname === '/api/admin/assets/intents/finalize' && response.request().method() === 'POST'),
     widget.locator('button[type=submit]').click(),
   ]);
   const body = await response.json();
