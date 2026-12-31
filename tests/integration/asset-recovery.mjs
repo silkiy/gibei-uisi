@@ -1,3 +1,4 @@
+import { assertReleaseApi } from '../support/local-target.mjs';
 // Opt-in, disposable local Supabase only. No service-role key or .env.local access.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -8,12 +9,13 @@ import { spawnSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 import { requireAdmin } from '../../src/lib/admin/auth.ts';
 import { removeStorageObject, reserveAssetUpload } from '../../src/lib/admin/asset-cleanup.ts';
-import { handleAssetUpload, handleAssetReplace, handleAssetDelete, handleAssetCleanup } from '../../src/lib/admin/asset-upload.ts';
+import { handleAssetUpload, handleAssetReplace } from '../../src/lib/admin/legacy-asset-upload.ts';
+import { handleAssetDelete, handleAssetCleanup } from '../../src/lib/admin/asset-upload.ts';
 
 const fixturePath = process.env.LOCAL_SUPABASE_FIXTURE;
 assert.ok(fixturePath, 'Set LOCAL_SUPABASE_FIXTURE to an ignored local account fixture file');
 const config = JSON.parse(readFileSync(fixturePath, 'utf8'));
-assert.equal(config.apiUrl, 'http://127.0.0.1:55421', 'This test must never run against a remote project');
+assertReleaseApi(config.apiUrl);
 const admin = createClient(config.apiUrl, config.publishableKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const credentials = config.users.find((user) => user.kind === 'admin');
 assert.equal((await admin.auth.signInWithPassword({ email: credentials.email, password: credentials.password })).error, null);
