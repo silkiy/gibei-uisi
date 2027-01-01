@@ -185,7 +185,7 @@ try {
   await page.locator('.site-header a.brand[href="#beranda"]').click();
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   await toggle.click();
-  await page.locator('.site-header').getByRole('link', { name: 'Open Recruitment' }).focus();
+  await page.locator('.site-header').getByRole('link', { name: 'Info Rekrutmen' }).focus();
   await page.keyboard.press('Tab');
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   result.interactions.push('Logo navigation and Tab leaving header close menu');
@@ -193,7 +193,7 @@ try {
   await toggle.click();
   const landscapeBox = await page.locator('#main-navigation').boundingBox();
   assert.ok(landscapeBox.y + landscapeBox.height <= 390);
-  await page.locator('.site-header').getByRole('link', { name: 'Open Recruitment' }).focus();
+  await page.locator('.site-header').getByRole('link', { name: 'Info Rekrutmen' }).focus();
   await page.keyboard.press('Enter');
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   result.interactions.push(
