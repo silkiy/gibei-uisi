@@ -21,7 +21,10 @@ export function StatusPage({ title, message, note, code, primaryHref, primaryLab
           <h1 id="status-page-title">{title}</h1>
           <p className={styles.message}>{message}</p>
           <div className={styles.actions}>
-            <Link className={styles.primary} href={primaryHref}>{primaryLabel}</Link>
+            {primaryHref === '/admin/login' ? (
+              // Login needs a new document so its nonce and Turnstile CSP apply.
+              <a className={styles.primary} href={primaryHref}>{primaryLabel}</a>
+            ) : <Link className={styles.primary} href={primaryHref}>{primaryLabel}</Link>}
             {admin && <Link className={styles.secondary} href="/">Kembali ke beranda</Link>}
           </div>
           {note && <p className={styles.note}>{note}</p>}
