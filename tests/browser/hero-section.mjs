@@ -12,7 +12,11 @@ export async function checkHeroSection(page, baseURL) {
       await hero.getByRole('heading', { level: 1 }).innerText(),
       'Edukasi & Literasi Pasar Modal Terpercaya untuk Generasi Muda',
     );
-    assert.match(await hero.locator('#statistics-note').innerText(), /data contoh/i);
+    assert.match(await hero.locator('#focus-note').innerText(), /Literasi, riset, dan kolaborasi/);
+    assert.doesNotMatch(await hero.innerText(), /1,200\+|40\+|100%|Statistik ilustrasi/,
+      'Production hero must not present illustrative metrics');
+    assert.ok((await page.locator('.footer-location').innerText()).includes(SITE_LOCATION.campus));
+    assert.doesNotMatch(await page.locator('.footer-location').innerText(), /Kampus B/);
     assert.equal(await hero.getByRole('img').count(), 0, 'Text-only hero must not expose an empty image role');
     if (width >= 1024) {
       await hero.getByText(`${SITE_LOCATION.campus} • ${SITE_LOCATION.city}`, { exact: true }).waitFor();
