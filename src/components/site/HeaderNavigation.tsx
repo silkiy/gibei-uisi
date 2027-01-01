@@ -35,7 +35,7 @@ export function MainNavigation({
           href="#rekrutmen"
           onClick={() => onNavigate('rekrutmen')}
         >
-          Open Recruitment
+          Info Rekrutmen
         </a>
       </div>
     </div>
