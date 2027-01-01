@@ -1,5 +1,6 @@
 import { Brand } from './Brand';
 import { siteContact } from '@/content/site-contact';
+import { SITE_LOCATION } from '@/content/site-location';
 
 export function SiteFooter() {
   return (
@@ -12,9 +13,9 @@ export function SiteFooter() {
             Universitas Internasional Semen Indonesia, Gresik.
           </p>
           <p className="footer-location">
-            Kampus B UISI, Kebomas, Gresik
+            {SITE_LOCATION.campus}, {SITE_LOCATION.address}, {SITE_LOCATION.city}
             <br />
-            Kontak resmi sedang dikonfirmasi.
+            {siteContact.notice}
           </p>
         </div>
         <nav aria-label="Navigasi footer">
@@ -42,11 +43,11 @@ export function SiteFooter() {
         </nav>
         <div>
           <h2>Media Sosial</h2>
-          <ul className="social-list">
+          {siteContact.socialAccounts.length > 0 && <ul className="social-list">
             {siteContact.socialAccounts.map((account) => (
               <li key={account.name}>{account.name}</li>
             ))}
-          </ul>
+          </ul>}
           <p className="social-note">{siteContact.notice}</p>
         </div>
       </div>
@@ -54,7 +55,6 @@ export function SiteFooter() {
         <div className="container">
           <p>© 2026 Galeri Investasi BEI UISI.</p>
           <div>
-            <span>Pratinjau UI · data contoh</span>
             <a href="#disclaimer">Disclaimer Edukasi</a>
           </div>
         </div>
