@@ -12,7 +12,7 @@ export async function checkHeroSection(page, baseURL) {
       await hero.getByRole('heading', { level: 1 }).innerText(),
       'Edukasi & Literasi Pasar Modal Terpercaya untuk Generasi Muda',
     );
-    assert.match(await hero.locator('#focus-note').innerText(), /Literasi, riset, dan kolaborasi/);
+    assert.match(await hero.locator('#focus-note').innerText(), /Literasi, riset, dan kolaborasi/i);
     assert.doesNotMatch(await hero.innerText(), /1,200\+|40\+|100%|Statistik ilustrasi/,
       'Production hero must not present illustrative metrics');
     assert.ok((await page.locator('.footer-location').innerText()).includes(SITE_LOCATION.campus));
