@@ -2,10 +2,13 @@ import Image from 'next/image';
 import { Section, SectionHeading } from '@/components/site/Section';
 import { staticMembers, type MemberCard } from '@/lib/admin/public-content';
 
-const exampleIds = new Set(staticMembers().map((member) => member.id));
+const examples = new Map(staticMembers().map((member) => [member.id, member]));
 
 export function MembersSection({ members = staticMembers() }: { members?: MemberCard[] }) {
-  const preview = members.length > 0 && members.every((member) => exampleIds.has(member.id));
+  const preview = members.length > 0 && members.every((member) => {
+    const example = examples.get(member.id);
+    return example?.name === member.name && example.role === member.role && member.photo === null;
+  });
   return (
     <Section className="section members-section" id="pengurus" labelledBy="members-title">
       <SectionHeading
