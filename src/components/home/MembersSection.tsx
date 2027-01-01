@@ -2,7 +2,10 @@ import Image from 'next/image';
 import { Section, SectionHeading } from '@/components/site/Section';
 import { staticMembers, type MemberCard } from '@/lib/admin/public-content';
 
+const exampleIds = new Set(staticMembers().map((member) => member.id));
+
 export function MembersSection({ members = staticMembers() }: { members?: MemberCard[] }) {
+  const preview = members.length > 0 && members.every((member) => exampleIds.has(member.id));
   return (
     <Section className="section members-section" id="pengurus" labelledBy="members-title">
       <SectionHeading
@@ -11,10 +14,10 @@ export function MembersSection({ members = staticMembers() }: { members?: Member
         titleId="members-title"
         description="Kenali penggerak utama yang memimpin, mengelola, dan mengembangkan aktivitas GIBEI UISI."
       />
-      <p className="section-note centered" id="members-note">
-        Data contoh · nama dan foto pengurus resmi akan diperbarui.
-      </p>
-      <ul className="members-grid" aria-describedby="members-note">
+      {(preview || members.length === 0) && <p className="section-note centered" id="members-note">
+        {preview ? 'Data contoh · nama dan foto pengurus resmi akan diperbarui.' : 'Informasi pengurus belum tersedia.'}
+      </p>}
+      <ul className="members-grid" aria-describedby={preview || members.length === 0 ? 'members-note' : undefined}>
         {members.map((member) => (
           <li key={member.id}>
             <article className="member-card">
