@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-31T12:11:16.942Z",
+  "generatedAt": "2027-01-01T03:21:18.261Z",
   "title": "Design System: GIBEI UISI v2",
   "extensions": {
     "shadows": [
@@ -78,12 +78,12 @@
   "narrative": {
     "overview": "Dokumen ini mencatat implementasi v2 yang sudah ada, bukan arah redesign baru.\nSumber utama: `../../src/app/globals.css`, `../../src/components/home/HeroSection.tsx`,\n`../../src/components/admin/admin.css` dan `../../src/app/admin/login/login.module.css`.\nDokumen T009/Payload v1 disimpan sebagai histori di [arsip v1](../../.impeccable/design-full.md).",
     "dos": [
-      "Pertahankan identitas v2 dan token source saat refinement.",
-      "Uji keyboard, responsive dan aksesibilitas setelah perubahan tampilan."
+      "Do pertahankan identitas v2 dan token source saat refinement.",
+      "Do uji keyboard, responsive dan aksesibilitas setelah perubahan tampilan."
     ],
     "donts": [
-      "Jangan menganggap data contoh atau hasil lab sebagai bukti hosted siap dirilis.",
-      "Jangan menerapkan gaya v1 dari arsip pada implementasi v2."
+      "Don't menganggap data contoh, kontak sementara atau hasil lab sebagai fakta organisasi maupun bukti hosted siap dirilis.",
+      "Don't mengubah gaya menjadi v1 hanya karena membaca arsip T009."
     ]
   }
 }
