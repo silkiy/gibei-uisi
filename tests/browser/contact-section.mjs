@@ -21,15 +21,13 @@ export async function checkContactSection(page, baseURL) {
       .locator('.contact-channels li span:not([aria-hidden])')
       .allTextContents()
       .then((names) => names.map((name) => name.trim())),
-    ['Instagram GIBEI UISI', 'YouTube GIBEI Official', 'LinkedIn GIBEI UISI', 'Telegram Community'],
+    [],
   );
-  assert.match(await contact.innerText(), /Tautan resmi akan dikonfirmasi\./);
-  assert.deepEqual(await page.locator('.site-footer .social-list li').allTextContents(), [
-    'Instagram GIBEI UISI',
-    'YouTube GIBEI Official',
-    'LinkedIn GIBEI UISI',
-    'Telegram Community',
-  ]);
+  assert.match(await contact.innerText(), /Kanal kontak resmi belum tersedia\./);
+  assert.deepEqual(await page.locator('.site-footer .social-list li').allTextContents(), []);
+  assert.equal(await page.locator('#rekrutmen button:disabled').count(), 0,
+    'Closed recruitment is information, not a pair of nonfunctional controls');
+  assert.match(await page.locator('#rekrutmen').innerText(), /Rekrutmen pengurus belum dibuka/);
   assert.equal(
     await contact
       .locator('a[href="#"],a[href=""],a[href^="mailto:undefined"],a[href^="tel:undefined"]')
