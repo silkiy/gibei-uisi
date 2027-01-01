@@ -12,6 +12,7 @@ export function EventsSection({ documentations = staticDocumentation() }: { docu
         description="Arsip visual momen pembelajaran, pelatihan, dan kolaborasi anggota GIBEI."
       />
 
+      {documentations.length === 0 && <p className="section-note centered">Belum ada dokumentasi kegiatan yang diterbitkan.</p>}
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         {documentations.map(({ src, alt, caption }) => (
           <figure key={src} className="m-0 overflow-hidden rounded-2xl border border-[#e7edf4] bg-white">
