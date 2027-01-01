@@ -178,6 +178,9 @@ try {
   result.interactions.push('Outside click closes menu');
   await toggle.click();
   await page.setViewportSize({ width: 1440, height: 1000 });
+  // Observe the desktop media-query dismissal before Chromium can coalesce
+  // the return-to-mobile resize into the same rendering frame.
+  await page.waitForFunction(() => document.querySelector('.menu-toggle')?.getAttribute('aria-expanded') === 'false');
   await page.setViewportSize({ width: 375, height: 812 });
   assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
   result.interactions.push('Desktop/mobile resize resets menu');
