@@ -39,7 +39,12 @@ try {
     const login = page.getByRole('link', { name: 'Masuk ke admin', exact: true });
     await page.keyboard.press('Tab'); await login.focus();
     assert.equal(await login.evaluate((node) => node.matches(':focus-visible')), true);
+    const loginDocument = page.waitForResponse((response) => response.request().resourceType() === 'document' &&
+      new URL(response.url()).pathname === '/admin/login', { timeout: 10000 });
     await login.press('Enter'); await page.waitForURL(`${base}/admin/login`);
+    const loginResponse = await loginDocument;
+    assert.match(loginResponse.headers()['content-security-policy'] ?? '', /nonce-/,
+      'Login recovery must load a fresh document with its own CSP');
     await page.getByLabel('Email', { exact: true }).waitFor();
   }
   console.log('PASS: localized 404 status, no public admin link, five protected routes denied, working login recovery link, keyboard, 320/640/1440px and axe.');
