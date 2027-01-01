@@ -19,26 +19,8 @@ export function RecruitmentSection() {
             Asah kompetensi analisis pasar modal, kembangkan kepemimpinan organisasi, dan bangun
             koneksi langsung dengan regulator serta industri finansial nasional.
           </p>
-          <div className="recruitment-actions">
-            <button
-              type="button"
-              className="button button-primary"
-              disabled
-              aria-describedby="recruitment-note"
-            >
-              Pendaftaran Belum Dibuka
-            </button>
-            <button
-              type="button"
-              className="button button-secondary"
-              disabled
-              aria-describedby="recruitment-note"
-            >
-              Panduan Segera Tersedia
-            </button>
-          </div>
           <p className="recruitment-note" id="recruitment-note">
-            Jadwal dan persyaratan rekrutmen akan diumumkan melalui kanal resmi GIBEI UISI.
+            Rekrutmen pengurus belum dibuka. Jadwal, persyaratan, dan tautan pendaftaran belum tersedia.
           </p>
         </div>
       </div>
