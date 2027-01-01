@@ -6,6 +6,7 @@ import { staticResearch, type ResearchCard } from '@/lib/admin/public-content';
 const dateFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 export function PublicationSection({ publications = staticResearch() }: { publications?: ResearchCard[] }) {
   const available = publications.some((publication) => publication.articleHref !== null);
+  const preview = publications.length > 0 && !available;
   return (
     <Section id="publikasi" labelledBy="publications-title">
       <SectionHeading
@@ -13,10 +14,10 @@ export function PublicationSection({ publications = staticResearch() }: { public
         eyebrow="Publikasi & Analisis"
         title="Riset Terkini Mahasiswa"
         titleId="publications-title"
-        aside={available ? undefined : <span className="preview-label">Pratinjau konten</span>}
+        aside={preview ? <span className="preview-label">Pratinjau konten</span> : undefined}
       />
       <p className="section-note" id="publication-note">
-        {available ? 'Baca publikasi selengkapnya. Lampiran atau tautan sumber tersedia di halaman detail jika disertakan.' : 'Contoh publikasi untuk pratinjau. Materi resmi akan tersedia setelah diterbitkan.'}
+        {publications.length === 0 ? 'Belum ada publikasi yang diterbitkan.' : available ? 'Baca publikasi selengkapnya. Lampiran atau tautan sumber tersedia di halaman detail jika disertakan.' : 'Contoh publikasi untuk pratinjau. Materi resmi akan tersedia setelah diterbitkan.'}
       </p>
       <div className="publications-grid">
         {publications.map((publication) => (
