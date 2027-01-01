@@ -38,7 +38,17 @@ try {
   const errors=[];page.on('pageerror',(error)=>errors.push(error.message));
   // Turnstile can keep background requests alive; its callback/token is the
   // readiness signal, not global network idleness.
-  await page.goto('http://127.0.0.1:3104/admin/login',{waitUntil:'domcontentloaded'});
+  const deniedResponse=await page.goto('http://127.0.0.1:3104/admin',{waitUntil:'domcontentloaded'});
+  assert.ok(!deniedResponse.headers()['content-security-policy'].includes('https://challenges.cloudflare.com'),
+    'Protected pages must not gain the login-only CAPTCHA policy');
+  const loginDocument=page.waitForResponse((response)=>response.request().resourceType()==='document'&&
+    new URL(response.url()).pathname==='/admin/login',{timeout:15000});
+  await page.getByRole('link',{name:'Masuk ke admin',exact:true}).click();
+  const loginResponse=await loginDocument;
+  assert.ok(loginResponse.headers()['content-security-policy'].includes('https://challenges.cloudflare.com'),
+    'Recovery navigation must apply the new login document CAPTCHA policy');
+  assert.notEqual(loginResponse.headers()['content-security-policy'],deniedResponse.headers()['content-security-policy'],
+    'Login must not reuse the denied page document policy');
   await page.getByRole('heading',{name:'Masuk ke admin',exact:true}).waitFor();
   await page.getByRole('group',{name:'Verifikasi keamanan Turnstile',exact:true}).waitFor();
   for(const width of [320,640,1440]) {
