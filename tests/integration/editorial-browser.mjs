@@ -214,6 +214,8 @@ try {
     await publicReload();
     const last = visitor.locator(section === 'pengurus' ? '.member-card h3' : section === 'riset' ? '.publication-card h3' : '#kegiatan figure img').last();
     assert.equal(section === 'dokumentasi' ? await last.getAttribute('alt') : await last.textContent(), title);
+    assert.equal(await visitor.locator(anchor).getByText('Data contoh · nama dan foto pengurus resmi akan diperbarui.', { exact: true }).count(), 0,
+      'Published CMS members must not be labeled as examples');
     for (const width of [320, 640, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
@@ -240,6 +242,10 @@ try {
     assert.equal((await admin.from(table).update({ status: 'draft' }).in('id', ids)).error, null);
     await publicReload();
     assert.equal(await visitor.locator(`${anchor} ${section === 'pengurus' ? '.member-card' : section === 'riset' ? '.publication-card' : 'figure'}`).count(), 0);
+    const emptyMessage = section === 'pengurus' ? 'Informasi pengurus belum tersedia.' : section === 'riset'
+      ? 'Belum ada publikasi yang diterbitkan.' : 'Belum ada dokumentasi kegiatan yang diterbitkan.';
+    assert.ok((await visitor.locator(anchor).innerText()).includes(emptyMessage), 'Empty published content must have an honest visible state');
+    assert.equal(await visitor.locator(anchor).getByText('Pratinjau konten', { exact: true }).count(), 0);
     assert.equal((await admin.from(table).update({ status: 'published' }).in('id', ids)).error, null);
     publications.delete(table);
     mkdirSync('artifacts/phase3', { recursive: true });
