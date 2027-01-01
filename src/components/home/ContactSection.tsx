@@ -19,7 +19,7 @@ export function ContactSection() {
         </div>
         <div className="contact-panel">
           <h3>Media Sosial</h3>
-          <ul className="contact-channels" aria-describedby="contact-notice">
+          {siteContact.socialAccounts.length > 0 && <ul className="contact-channels" aria-describedby="contact-notice">
             {siteContact.socialAccounts.map((account) => (
               <li key={account.name}>
                 <span className="contact-monogram" aria-hidden="true">
@@ -28,7 +28,7 @@ export function ContactSection() {
                 <span>{account.name}</span>
               </li>
             ))}
-          </ul>
+          </ul>}
           <p className="contact-notice" id="contact-notice">
             {siteContact.notice}
           </p>
