@@ -25,3 +25,13 @@ test('child failure summaries normalize Windows locations and discard invalid st
     stage: 'unknown', error: 'UnknownError', operation: null, frames: [],
   });
 });
+
+test('public UI failures retain only the fixed browser suite and helper locations', () => {
+  const summary = summarizeTestFailure('public-ui', 'AssertionError: private-value\n at /repo/tests/browser/font-loading.mjs:12:10\n at /repo/tests/browser/beranda.mjs:59:24\n at /private/secret.mjs:1:1');
+  assert.deepEqual(summary.frames, [
+    { file: 'tests/browser/font-loading.mjs', line: 12, column: 10 },
+    { file: 'tests/browser/beranda.mjs', line: 59, column: 24 },
+  ]);
+  assert.ok(!JSON.stringify(summary).includes('private-value'));
+  assert.ok(!JSON.stringify(summary).includes('secret'));
+});
