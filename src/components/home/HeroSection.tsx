@@ -1,11 +1,11 @@
 import { Icon } from '@/components/site/Icon';
 import { SITE_LOCATION } from '@/content/site-location';
 
-const statistics = [
-  { value: '1,200+', label: 'Mahasiswa Terliterasi', valueClassName: 'text-[#0f172a]' },
-  { value: '8 Divisi', label: 'Struktur Penggerak', valueClassName: 'text-[#006194]' },
-  { value: '40+', label: 'Riset & Publikasi', valueClassName: 'text-[#0f172a]' },
-  { value: '100%', label: 'Resmi Mitra BEI', valueClassName: 'text-[#059669]' },
+const focusAreas = [
+  { value: 'Literasi', label: 'Pasar modal', valueClassName: 'text-[#0f172a]' },
+  { value: 'Riset', label: 'Kajian mahasiswa', valueClassName: 'text-[#006194]' },
+  { value: 'Bersama', label: 'Komunitas kampus', valueClassName: 'text-[#0f172a]' },
+  { value: 'UISI', label: SITE_LOCATION.campus, valueClassName: 'text-[#059669]' },
 ];
 
 export function HeroSection() {
@@ -50,9 +50,9 @@ export function HeroSection() {
 
           <dl
             className="grid grid-cols-2 gap-4 rounded-2xl border border-[#f1f5f9] bg-white/80 p-[17px] shadow-sm backdrop-blur-[4px] sm:grid-cols-4 sm:gap-0"
-            aria-describedby="statistics-note"
+            aria-describedby="focus-note"
           >
-            {statistics.map(({ value, label, valueClassName }, index) => (
+            {focusAreas.map(({ value, label, valueClassName }, index) => (
               <div
                 key={label}
                 className={[
@@ -73,8 +73,8 @@ export function HeroSection() {
             ))}
           </dl>
 
-          <p className="sample-caption mt-4" id="statistics-note">
-            Statistik ilustrasi · data contoh untuk pratinjau
+          <p className="sample-caption mt-4" id="focus-note">
+            Literasi, riset, dan kolaborasi di lingkungan kampus.
           </p>
         </div>
 
