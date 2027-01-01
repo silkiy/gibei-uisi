@@ -1,9 +1,4 @@
 export const siteContact = {
-  socialAccounts: [
-    { abbreviation: 'IG', name: 'Instagram GIBEI UISI' },
-    { abbreviation: 'YT', name: 'YouTube GIBEI Official' },
-    { abbreviation: 'in', name: 'LinkedIn GIBEI UISI' },
-    { abbreviation: 'TG', name: 'Telegram Community' },
-  ],
-  notice: 'Tautan resmi akan dikonfirmasi.',
+  socialAccounts: [] as { abbreviation: string; name: string }[],
+  notice: 'Kanal kontak resmi belum tersedia.',
 } as const;
