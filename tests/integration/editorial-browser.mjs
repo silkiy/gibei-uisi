@@ -86,6 +86,17 @@ try {
     if (section === 'pengurus') {
       assert.deepEqual(await visitor.locator('.member-card h3').allTextContents(), seedMembers.map((member) => member.name));
       assert.equal(await visitor.locator('.member-photo-label').count(), 4);
+      const example = seedMembers[0];
+      try {
+        assert.equal((await admin.from(table).update({ name: 'Pengurus terbit dari editor' }).eq('id', example.id)).error, null);
+        await publicReload();
+        assert.equal(await visitor.locator('.member-card').getByText('Pengurus terbit dari editor', { exact: true }).count(), 1);
+        assert.equal(await visitor.locator('#members-note').count(), 0,
+          'Editing a seeded profile must remove the example label even when its ID is unchanged');
+      } finally {
+        assert.equal((await admin.from(table).update({ name: example.name }).eq('id', example.id)).error, null);
+        await publicReload();
+      }
     } else if (section === 'riset') {
       assert.deepEqual(await visitor.locator('.publication-card h3').allTextContents(), seedResearch.map((research) => research.title));
       assert.deepEqual(await visitor.locator('.publication-meta time').allTextContents(), ['28 Okt 2026', '24 Okt 2026', '19 Okt 2026']);
